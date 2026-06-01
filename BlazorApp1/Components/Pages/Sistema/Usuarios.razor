@@ -1,0 +1,335 @@
+@inject SessionService SessionService
+@inject UsuarioService UsuarioService
+@inject HistoricoLoginService HistoricoLoginService
+@inject IToastService ToastService
+@inject ModalService ModalService
+
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+
+    <div class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="px-6 py-3">
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <span>Sistema</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                <span class="text-gray-900 font-medium">Usuários</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-6 py-6">
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-7 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Usuários</h2>
+                        <p class="text-sm text-gray-500">Gerenciamento de usuários do sistema</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 border-b border-gray-100 flex items-center justify-between gap-4">
+                <div class="flex-1 max-w-xs">
+                    <FluentTextField @bind-Value="filtro" Placeholder="Buscar por login...">
+                        Buscar
+                    </FluentTextField>
+                </div>
+                <div class="flex items-center gap-2">
+                    @if (temAdicionar)
+                    {
+                        <button class="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" @onclick="AbrirNovo">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            Novo
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <FluentDataGrid TGridItem="UsuarioGrid" Items="@usuariosFiltrados" Class="w-full">
+                <PropertyColumn Title="Id" Property="@(u => u.Id)" Sortable="true" />
+                <PropertyColumn Title="Login" Property="@(u => u.Login)" Sortable="true" />
+                <PropertyColumn Title="Perfil" Property="@(u => u.PerfilNome)" Sortable="true" />
+                <TemplateColumn Title="Status" Width="min-content">
+                    <div class="flex items-center h-full gap-1 px-1 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full @(context.IdSysStatus == 1 ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")">
+                            @(context.IdSysStatus == 1 ? "Ativo" : "Desativado")
+                        </span>
+                    </div>
+                </TemplateColumn>
+                <TemplateColumn Title="Ações" Width="min-content">
+                    <div class="flex items-center h-full gap-1 px-1 whitespace-nowrap">
+                        <button class="p-2 @(context.IdSysStatus == 1 ? "bg-orange-500 hover:bg-orange-600" : "bg-green-500 hover:bg-green-600") text-white rounded transition-colors" @onclick="() => ToggleStatus(context)" title="@(context.IdSysStatus == 1 ? "Desativar" : "Ativar")">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        </button>
+                        <button class="p-2 bg-teal-500 hover:bg-teal-600 text-white rounded transition-colors" @onclick="() => AbrirHistorico(context)" title="Histórico de Login">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </button>
+                        @if (temEditar)
+                        {
+                            <button class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors" @onclick="() => AbrirEditar(context)" title="Editar">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            </button>
+                        }
+                        @if (temRemover)
+                        {
+                            <button class="p-2 bg-red-500 hover:bg-red-600 text-white rounded transition-colors" @onclick="() => AbrirExcluir(context)" title="Excluir">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        }
+                    </div>
+                </TemplateColumn>
+            </FluentDataGrid>
+
+            <div class="p-4 border-t border-gray-200 flex items-center justify-between">
+                <div class="text-sm text-gray-500">
+                    Mostrando <span class="font-medium text-gray-700">@usuarios.Count</span> resultado(s)
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private string filtro = "";
+    private List<UsuarioGrid> usuarios = new();
+    private List<Perfil> perfis = new();
+    private List<BlazorApp1.Models.HistoricoLogin> historicoLogin = new();
+
+    private bool temAdicionar = false;
+    private bool temEditar = false;
+    private bool temRemover = false;
+
+    private UsuarioGrid? editando;
+    private string editandoLogin = "";
+    private string editandoSenha = "";
+    private string editandoIdPerfil = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        CarregarAcoes();
+        await CarregarDados();
+    }
+
+    private void CarregarAcoes()
+    {
+        if (SessionService.Perfil?.AcoesPermitidas == null) return;
+
+        var acoes = SessionService.Perfil.AcoesPermitidas
+            .Where(r => r.Acao?.Pagina?.Nome == "Usuarios" && r.Acao != null)
+            .Select(r => r.Acao!.AuxAcao?.Nome ?? "")
+            .ToList();
+
+        temAdicionar = acoes.Contains("Adicionar");
+        temEditar = acoes.Contains("Editar");
+        temRemover = acoes.Contains("Remover");
+    }
+
+    private async Task CarregarDados()
+    {
+        var usuariosDb = await UsuarioService.GetAllAsync();
+        usuarios = usuariosDb.Select(u => new UsuarioGrid
+        {
+            Id = u.Id,
+            Login = u.Login,
+            PerfilNome = u.Perfil?.Nome ?? "Sem perfil",
+            IdSysStatus = u.IdSysStatus
+        }).ToList();
+
+        perfis = await UsuarioService.GetPerfisAsync();
+    }
+
+    private IQueryable<UsuarioGrid> usuariosFiltrados =>
+        usuarios
+            .Where(u => string.IsNullOrWhiteSpace(filtro) || u.Login.Contains(filtro, StringComparison.OrdinalIgnoreCase))
+            .AsQueryable();
+
+    private void AbrirNovo()
+    {
+        editando = null;
+        editandoLogin = "";
+        editandoSenha = "";
+        editandoIdPerfil = "";
+
+        ModalService.Mostrar(
+            "Novo Usuário",
+            @<div class="space-y-4 text-gray-700">
+                <FluentTextField @bind-Value="editandoLogin" Placeholder="Digite o login">
+                    Login
+                </FluentTextField>
+                <FluentTextField @bind-Value="editandoSenha" Type="password" Placeholder="Digite a senha">
+                    Senha
+                </FluentTextField>
+                <FluentSelect TOption="string" @bind-Value="editandoIdPerfil">
+                    Perfil
+                    <FluentOption Value="">Selecione...</FluentOption>
+                    @foreach (var p in perfis)
+                    {
+                        <FluentOption Value="@p.Id.ToString()">@p.Nome</FluentOption>
+                    }
+                </FluentSelect>
+            </div>,
+            async () =>
+            {
+                if (string.IsNullOrWhiteSpace(editandoLogin))
+                {
+                    ToastService.ShowWarning("Informe o login");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(editandoSenha))
+                {
+                    ToastService.ShowWarning("Informe a senha");
+                    return;
+                }
+                var usuario = new BlazorApp1.Models.Usuario
+                {
+                    Login = editandoLogin,
+                    Senha = editandoSenha,
+                    IdPerfil = string.IsNullOrEmpty(editandoIdPerfil) ? null : int.Parse(editandoIdPerfil)
+                };
+                var ok = await UsuarioService.CreateAsync(usuario);
+                if (!ok)
+                {
+                    ToastService.ShowWarning("Login já existe");
+                    return;
+                }
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Usuário criado com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private void AbrirEditar(UsuarioGrid usuario)
+    {
+        var u = usuarios.FirstOrDefault(x => x.Id == usuario.Id);
+        if (u == null) return;
+
+        editando = u;
+        editandoLogin = u.Login;
+        editandoSenha = "";
+        editandoIdPerfil = "";
+
+        ModalService.Mostrar(
+            "Editar Usuário",
+            @<div class="space-y-4 text-gray-700">
+                <FluentTextField @bind-Value="editandoLogin" Placeholder="Digite o login">
+                    Login
+                </FluentTextField>
+                <FluentTextField @bind-Value="editandoSenha" Type="password" Placeholder="Deixe em branco para manter a senha atual">
+                    Nova Senha
+                </FluentTextField>
+                <FluentSelect TOption="string" @bind-Value="editandoIdPerfil">
+                    Perfil
+                    <FluentOption Value="">Selecione...</FluentOption>
+                    @foreach (var p in perfis)
+                    {
+                        <FluentOption Value="@p.Id.ToString()">@p.Nome</FluentOption>
+                    }
+                </FluentSelect>
+            </div>,
+            async () =>
+            {
+                if (string.IsNullOrWhiteSpace(editandoLogin))
+                {
+                    ToastService.ShowWarning("Informe o login");
+                    return;
+                }
+                var usuario = new BlazorApp1.Models.Usuario
+                {
+                    Id = editando!.Id,
+                    Login = editandoLogin,
+                    Senha = editandoSenha,
+                    IdPerfil = string.IsNullOrEmpty(editandoIdPerfil) ? null : int.Parse(editandoIdPerfil)
+                };
+                await UsuarioService.UpdateAsync(usuario);
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Usuário atualizado com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private async Task ToggleStatus(UsuarioGrid item)
+    {
+        await UsuarioService.ToggleSysStatusAsync(item.Id);
+        await CarregarDados();
+        await InvokeAsync(StateHasChanged);
+        ToastService.ShowSuccess(item.IdSysStatus == 1 ? "Usuário desativado!" : "Usuário ativado!");
+    }
+
+    private async Task AbrirHistorico(UsuarioGrid usuario)
+    {
+        historicoLogin = await HistoricoLoginService.GetByUsuarioAsync(usuario.Id);
+
+        ModalService.Mostrar(
+            $"Histórico de Login - {usuario.Login}",
+            @<div class="space-y-3 text-gray-700">
+                @if (historicoLogin.Count == 0)
+                {
+                    <p class="text-sm text-gray-400 text-center py-4">Nenhum registro de login encontrado.</p>
+                }
+                else
+                {
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-2 px-3 font-medium text-gray-600">Data</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-600">Hora</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-600">Navegador</th>
+                                    <th class="text-left py-2 px-3 font-medium text-gray-600">Dispositivo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var h in historicoLogin)
+                                {
+                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                        <td class="py-2 px-3 text-gray-800">@h.DataLogin.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                        <td class="py-2 px-3 text-gray-600">@h.DataLogin.ToLocalTime().ToString("HH:mm:ss")</td>
+                                        <td class="py-2 px-3">
+                                            <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full @(h.Navegador switch { "Chrome" => "bg-yellow-100 text-yellow-700", "Edge" => "bg-blue-100 text-blue-700", "Firefox" => "bg-orange-100 text-orange-700", "Safari" => "bg-cyan-100 text-cyan-700", _ => "bg-gray-100 text-gray-600" })">@(h.Navegador ?? "-")</span>
+                                        </td>
+                                        <td class="py-2 px-3 text-gray-600">@(h.Dispositivo ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>,
+            async () => { },
+            async () => { }
+        );
+    }
+
+    private void AbrirExcluir(UsuarioGrid usuario)
+    {
+        ModalService.Mostrar(
+            "Confirmar Exclusão",
+            @<p class="text-gray-700">Tem certeza que deseja excluir o usuário <strong>@usuario.Login</strong>?</p>,
+            async () =>
+            {
+                await UsuarioService.DeleteAsync(usuario.Id);
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Usuário excluído com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private class UsuarioGrid
+    {
+        public int Id { get; set; }
+        public string Login { get; set; } = "";
+        public string PerfilNome { get; set; } = "";
+        public int IdSysStatus { get; set; }
+    }
+}

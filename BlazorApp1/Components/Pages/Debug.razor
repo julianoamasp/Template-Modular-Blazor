@@ -1,0 +1,225 @@
+@page "/debug"
+@inject SysService Sys
+@inject SessionService SessionService
+
+<div class="p-4">
+    <h1 class="text-2xl font-bold mb-4 text-white">Debug - Informações do Sistema</h1>
+
+    <div class="space-y-3">
+        <div class="bg-gray-800 rounded-lg overflow-hidden">
+            <button class="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-700 transition-colors" @onclick="() => abrirSession = !abrirSession">
+                <h2 class="text-lg font-semibold text-white">SessionService</h2>
+                <svg class="w-4 h-4 text-gray-400 transition-transform @(abrirSession ? "rotate-180" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            @if (abrirSession)
+            {
+                <div class="px-4 pb-4 text-gray-300 text-sm font-mono space-y-1">
+                    <p>Tem Sessão: <span class="@(SessionService.TemSessao ? "text-green-400" : "text-red-400")">@SessionService.TemSessao</span></p>
+                    <p>Usuário Logado: <span class="text-yellow-400">@(SessionService.UsuarioLogado?.Login ?? "null")</span></p>
+                    @if (SessionService.Perfil != null)
+                    {
+                        <p>Perfil: <span class="text-blue-400">@SessionService.Perfil.Nome</span></p>
+                        <p>ID Perfil: <span class="text-blue-400">@SessionService.Perfil.Id</span></p>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (SessionService.Perfil != null)
+        {
+            <div class="bg-gray-800 rounded-lg overflow-hidden">
+                <button class="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-700 transition-colors" @onclick="() => abrirPermissoes = !abrirPermissoes">
+                    <h2 class="text-lg font-semibold text-white">Permissões do Perfil</h2>
+                    <svg class="w-4 h-4 text-gray-400 transition-transform @(abrirPermissoes ? "rotate-180" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                @if (abrirPermissoes)
+                {
+                    <div class="px-4 pb-4 text-gray-300 text-sm font-mono">
+                        <p>Ações Permitidas:</p>
+                        <ul class="ml-4 list-disc">
+                            @foreach (var acao in SessionService.Perfil.AcoesPermitidas)
+                            {
+                                <li>
+                                    <span class="text-green-400">@(acao.Acao?.AuxAcao?.Nome ?? "")</span>
+                                    @if (acao.Acao?.Pagina != null)
+                                    {
+                                        <span class="text-yellow-400"> - Página: @acao.Acao.Pagina.Titulo</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="bg-gray-800 rounded-lg overflow-hidden">
+            <button class="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-700 transition-colors" @onclick="() => abrirSys = !abrirSys">
+                <h2 class="text-lg font-semibold text-white">SysService</h2>
+                <svg class="w-4 h-4 text-gray-400 transition-transform @(abrirSys ? "rotate-180" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            @if (abrirSys)
+            {
+                <div class="px-4 pb-4 text-gray-300 text-sm font-mono space-y-1">
+                    <p>Quantidade Janela: <span class="text-blue-400">@Sys.QuantidadeJanela</span></p>
+                    <p>Limite Janelas Simultâneas: <span class="text-blue-400">@Sys.LimiteJanelasSimultaneas</span></p>
+                    <p>Mostrar Barra Janelas: <span class="@(Sys.MostrarBarraJanelas ? "text-green-400" : "text-red-400")">@Sys.MostrarBarraJanelas</span></p>
+                    <p>Modo Janela Única: <span class="@(Sys.ModoJanelaUnica ? "text-yellow-400" : "text-gray-400")">@Sys.ModoJanelaUnica</span></p>
+                    <p>Quantidade de Janelas: <span class="text-blue-400">@Sys.Janelas.Count</span></p>
+                </div>
+            }
+        </div>
+
+        <div class="bg-gray-800 rounded-lg overflow-hidden">
+            <button class="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-700 transition-colors" @onclick="() => abrirJanelaAtiva = !abrirJanelaAtiva">
+                <h2 class="text-lg font-semibold text-white">SysService - Janela Ativa</h2>
+                <svg class="w-4 h-4 text-gray-400 transition-transform @(abrirJanelaAtiva ? "rotate-180" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            @if (abrirJanelaAtiva && Sys.JanelaAtiva != null)
+            {
+                <div class="px-4 pb-4 text-gray-300 text-sm font-mono space-y-1">
+                    <p>ID: <span class="text-green-400">@Sys.JanelaAtiva.Id</span></p>
+                    <p>Título: <span class="text-yellow-400">@Sys.JanelaAtiva.Titulo</span></p>
+                    <p>Minimizada: <span class="@(Sys.JanelaAtiva.Minimizada ? "text-red-400" : "text-green-400")">@Sys.JanelaAtiva.Minimizada</span></p>
+                    <p>Maximizada: <span class="@(Sys.JanelaAtiva.Maximizada ? "text-yellow-400" : "text-gray-400")">@Sys.JanelaAtiva.Maximizada</span></p>
+                    <p>X: <span class="text-blue-400">@Sys.JanelaAtiva.X.ToString("F2")</span></p>
+                    <p>Y: <span class="text-blue-400">@Sys.JanelaAtiva.Y.ToString("F2")</span></p>
+                    <p>Largura: <span class="text-purple-400">@Sys.JanelaAtiva.Largura.ToString("F2")</span></p>
+                    <p>Altura: <span class="text-purple-400">@Sys.JanelaAtiva.Altura.ToString("F2")</span></p>
+                    <p>ZIndex: <span class="text-orange-400">@Sys.JanelaAtiva.ZIndex</span></p>
+                    <div class="mt-2 border-t border-gray-600 pt-2">
+                        <p class="font-semibold text-cyan-400 mb-1">Página</p>
+                        <p>Componente (Type): <span class="text-purple-400">@(Sys.JanelaAtiva.Componente?.Name ?? "null")</span></p>
+                        @if (Sys.JanelaAtiva.Pagina != null)
+                        {
+                            <p>Id (banco): <span class="text-blue-400">@Sys.JanelaAtiva.Pagina.Id</span></p>
+                            <p>Nome: <span class="text-blue-400">@Sys.JanelaAtiva.Pagina.Nome</span></p>
+                            <p>Título: <span class="text-blue-400">@Sys.JanelaAtiva.Pagina.Titulo</span></p>
+                            <p>IdPaginaPai: <span class="text-blue-400">@(Sys.JanelaAtiva.Pagina.IdPaginaPai?.ToString() ?? "null")</span></p>
+                            <p>PaginaPai: <span class="text-blue-400">@(Sys.JanelaAtiva.Pagina.PaginaPai?.Nome ?? "null")</span></p>
+                            <p>SubPaginas: <span class="text-blue-400">@Sys.JanelaAtiva.Pagina.SubPaginas.Count</span></p>
+                            @if (Sys.JanelaAtiva.Pagina.SubPaginas.Count > 0)
+                            {
+                                <ul class="ml-4 list-disc">
+                                    @foreach (var sub in Sys.JanelaAtiva.Pagina.SubPaginas)
+                                    {
+                                        <li><span class="text-yellow-400">@sub.Nome</span> (Id: <span class="text-green-400">@sub.Id</span>)</li>
+                                    }
+                                </ul>
+                            }
+                            <p>Ações (Acoes): <span class="text-blue-400">@Sys.JanelaAtiva.Pagina.Acoes.Count</span></p>
+                            @if (Sys.JanelaAtiva.Pagina.Acoes.Count > 0)
+                            {
+                                <ul class="ml-4 list-disc">
+                                    @foreach (var acao in Sys.JanelaAtiva.Pagina.Acoes)
+                                    {
+                                        <li>
+                                            Id: <span class="text-green-400">@acao.Id</span>,
+                                            Nome: <span class="text-green-400">@(acao.AuxAcao?.Nome ?? "")</span>,
+                                            IdPagina: <span class="text-green-400">@acao.IdPagina</span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-gray-500">Sem objeto Pagina no banco (apenas componente Type)</p>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="bg-gray-800 rounded-lg overflow-hidden">
+            <button class="w-full px-4 py-3 flex items-center justify-between hover:bg-gray-700 transition-colors" @onclick="() => abrirListaJanelas = !abrirListaJanelas">
+                <h2 class="text-lg font-semibold text-white">Lista de Janelas (@Sys.Janelas.Count)</h2>
+                <svg class="w-4 h-4 text-gray-400 transition-transform @(abrirListaJanelas ? "rotate-180" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            @if (abrirListaJanelas)
+            {
+                <div class="px-4 pb-4 space-y-2">
+                    @foreach (var janela in Sys.Janelas)
+                    {
+                        <div class="border border-gray-600 rounded p-2">
+                            <div class="text-gray-300 text-sm font-mono">
+                                <p class="font-bold text-yellow-400">@janela.Titulo</p>
+                                <p>ID: <span class="text-green-400">@janela.Id</span></p>
+                                <p>Minimizada: <span class="@(janela.Minimizada ? "text-red-400" : "text-green-400")">@janela.Minimizada</span></p>
+                                <p>Maximizada: <span class="@(janela.Maximizada ? "text-yellow-400" : "text-gray-400")">@janela.Maximizada</span></p>
+                                <p>Posição: X=@janela.X.ToString("F0"), Y=@janela.Y.ToString("F0")</p>
+                                <p>Tamanho: Largura=@janela.Largura.ToString("F0"), Altura=@janela.Altura.ToString("F0")</p>
+                                <p>ZIndex: <span class="text-orange-400">@janela.ZIndex</span></p>
+                                <div class="mt-2 border-t border-gray-600 pt-2">
+                                    <p class="font-semibold text-cyan-400 mb-1">Página</p>
+                                    <p>Componente (Type): <span class="text-purple-400">@(janela.Componente?.Name ?? "null")</span></p>
+                                    @if (janela.Pagina != null)
+                                    {
+                                        <p>Id (banco): <span class="text-blue-400">@janela.Pagina.Id</span></p>
+                                        <p>Nome: <span class="text-blue-400">@janela.Pagina.Nome</span></p>
+                                        <p>Título: <span class="text-blue-400">@janela.Pagina.Titulo</span></p>
+                                        <p>IdPaginaPai: <span class="text-blue-400">@(janela.Pagina.IdPaginaPai?.ToString() ?? "null")</span></p>
+                                        <p>PaginaPai: <span class="text-blue-400">@(janela.Pagina.PaginaPai?.Nome ?? "null")</span></p>
+                                        <p>SubPaginas: <span class="text-blue-400">@janela.Pagina.SubPaginas.Count</span></p>
+                                        @if (janela.Pagina.SubPaginas.Count > 0)
+                                        {
+                                            <ul class="ml-4 list-disc">
+                                                @foreach (var sub in janela.Pagina.SubPaginas)
+                                                {
+                                                    <li><span class="text-yellow-400">@sub.Nome</span> (Id: <span class="text-green-400">@sub.Id</span>)</li>
+                                                }
+                                            </ul>
+                                        }
+                                        <p>Ações (Acoes): <span class="text-blue-400">@janela.Pagina.Acoes.Count</span></p>
+                                        @if (janela.Pagina.Acoes.Count > 0)
+                                        {
+                                            <ul class="ml-4 list-disc">
+                                                @foreach (var acao in janela.Pagina.Acoes)
+                                                {
+                                                    <li>
+                                                        Id: <span class="text-green-400">@acao.Id</span>,
+                                                        Nome: <span class="text-green-400">@(acao.AuxAcao?.Nome ?? "")</span>,
+                                                        IdPagina: <span class="text-green-400">@acao.IdPagina</span>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <p class="text-gray-500">Sem objeto Pagina no banco (apenas componente Type)</p>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool abrirSession = false;
+    private bool abrirPermissoes = false;
+    private bool abrirSys = false;
+    private bool abrirJanelaAtiva = false;
+    private bool abrirListaJanelas = false;
+
+    protected override void OnInitialized()
+    {
+        Sys.OnJanelasChanged += Atualizar;
+        SessionService.OnSessionChanged += Atualizar;
+    }
+
+    private void Atualizar()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Sys.OnJanelasChanged -= Atualizar;
+        SessionService.OnSessionChanged -= Atualizar;
+    }
+}

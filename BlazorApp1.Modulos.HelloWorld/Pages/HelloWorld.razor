@@ -1,0 +1,36 @@
+@namespace BlazorApp1.Modulos.HelloWorld.Pages
+
+<div class="p-6 space-y-4">
+    <div class="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-8 text-white shadow-lg">
+        <h1 class="text-3xl font-bold">Hello World!</h1>
+        <p class="mt-2 text-lg text-blue-100">
+            Este é um módulo carregado dinamicamente.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="border rounded-lg p-4 bg-white shadow-sm">
+            <h3 class="font-semibold text-gray-800">Módulo</h3>
+            <p class="text-sm text-gray-600 mt-1">Carregado via <code class="text-blue-600">ModuloLoader</code> da pasta <code class="text-blue-600">Modulos/</code></p>
+        </div>
+        <div class="border rounded-lg p-4 bg-white shadow-sm">
+            <h3 class="font-semibold text-gray-800">Assembly</h3>
+            <p class="text-sm text-gray-600 mt-1">Compilado como RCL e carregado em runtime com <code class="text-blue-600">Assembly.LoadFrom</code></p>
+        </div>
+        <div class="border rounded-lg p-4 bg-white shadow-sm">
+            <h3 class="font-semibold text-gray-800">Menu</h3>
+            <p class="text-sm text-gray-600 mt-1">Menus definidos no <code class="text-blue-600">module.json</code> e mesclados no NavMenu</p>
+        </div>
+        <div class="border rounded-lg p-4 bg-white shadow-sm">
+            <h3 class="font-semibold text-gray-800">Interface IModulo</h3>
+            <p class="text-sm text-gray-600 mt-1">Implementa <code class="text-blue-600">BlazorApp1.Modulos.Contracts.IModulo</code></p>
+        </div>
+    </div>
+
+    <div class="border rounded-lg p-4 bg-yellow-50 border-yellow-200">
+        <p class="text-sm text-yellow-800">
+            <strong>Info:</strong> Este módulo foi descoberto automaticamente ao iniciar a aplicação.
+            Para desativá-lo, vá em <strong>Sistema → Módulos</strong> e alterne o status.
+        </p>
+    </div>
+</div>

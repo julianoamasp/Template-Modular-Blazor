@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BlazorApp1/BlazorApp1.csproj" />
+  <Project Path="BlazorApp1.Modulos.Contracts/BlazorApp1.Modulos.Contracts.csproj" />
+  <Project Path="BlazorApp1.Modulos.HelloWorld/BlazorApp1.Modulos.HelloWorld.csproj" />
+</Solution>

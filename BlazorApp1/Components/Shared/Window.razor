@@ -1,0 +1,113 @@
+@inject SysService Sys
+@inject IJSRuntime JS
+
+<div class="absolute bg-gray-800 text-white rounded-lg shadow-2xl overflow-hidden"
+     data-window-id="@Janela.Id"
+      style="left: @(Janela.X)px; top: @(Janela.Y)px; width: @(Janela.Largura)px; height: @(Janela.Altura)px; z-index: @(Janela.ZIndex); @(Janela.Maximizada || SemControles ? $"left: 0 !important; top: 0 !important; width: 100% !important; height: {(Sys.MostrarBarraJanelas ? "calc(100% - 48px)" : "100%")} !important;" : "")"
+     @onpointerdown="OnPointerDown">
+
+    @if (!SemControles && !Sys.ModoJanelaUnica)
+    {
+        <div class="h-8 bg-gray-700 flex items-center justify-between select-none"
+             @onpointerdown:stopPropagation="true"
+             @onpointerdown="OnHeaderPointerDown"
+             @ondblclick:stopPropagation="true"
+             @ondblclick="() => Sys.MaximizarJanela(Janela.Id)">
+            <div class="flex items-center gap-2 px-2">
+                <span class="text-sm font-medium">@Janela.Titulo</span>
+            </div>
+            <div class="flex items-center">
+                <button class="w-8 h-8 flex items-center justify-center hover:bg-gray-600" @onclick="() => Sys.MinimizarJanela(Janela.Id)" title="Minimizar" type="button">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 12 12"><rect y="5" width="12" height="2"/></svg>
+                </button>
+                <button class="w-8 h-8 flex items-center justify-center hover:bg-gray-600" @onclick="() => Sys.MaximizarJanela(Janela.Id)" title="@(Janela.Maximizada ? "Restaurar" : "Maximizar")" type="button">
+                    @if (Janela.Maximizada)
+                    {
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 12 12"><rect x="2" y="4" width="6" height="6" stroke-width="1.5"/><path d="M4 4V2h6v6h-2"/></svg>
+                    }
+                    else
+                    {
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" stroke-width="1.5"/></svg>
+                    }
+                </button>
+                <button class="w-8 h-8 flex items-center justify-center hover:bg-red-600" @onclick="() => Sys.FecharJanela(Janela.Id)" title="Fechar" type="button">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke-width="2"/></svg>
+                </button>
+            </div>
+        </div>
+    }
+    else if (!Sys.ModoJanelaUnica)
+    {
+        <div class="h-6 bg-gray-700 flex items-center justify-end select-none">
+            <button class="w-6 h-6 flex items-center justify-center hover:bg-red-600" @onclick="() => Sys.FecharJanela(Janela.Id)" title="Fechar" type="button">
+                <svg class="w-2 h-2" fill="none" stroke="currentColor" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke-width="2"/></svg>
+            </button>
+        </div>
+    }
+
+    <div class="h-[calc(100%-@(SemControles && !Sys.ModoJanelaUnica ? "24px" : !Sys.ModoJanelaUnica ? "32px" : "0px"))] bg-white text-gray-900 overflow-auto">
+        @ChildContent
+    </div>
+
+    @if (!Janela.Maximizada && !SemControles)
+    {
+        <div class="absolute bottom-0 right-0 w-6 h-6 cursor-se-resize"
+             @onpointerdown:stopPropagation="true"
+             @onpointerdown="OnResizePointerDown">
+            <svg class="w-4 h-4 text-gray-400 absolute bottom-1 right-1" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M22 22H20V20H22V22ZM22 18H20V16H22V18ZM18 22H16V20H18V22ZM22 14H20V12H22V14ZM14 22H12V20H14V22ZM18 18H16V16H18V18Z"/>
+            </svg>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public JanelaInfo Janela { get; set; } = null!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool SemControles { get; set; } = false;
+
+    private void OnPointerDown()
+    {
+        Sys.TrazerParaFrente(Janela.Id);
+    }
+
+    private async Task OnHeaderPointerDown(PointerEventArgs e)
+    {
+        Sys.TrazerParaFrente(Janela.Id);
+        if (Janela.Maximizada) return;
+        await JS.InvokeVoidAsync("startDragPx", DotNetObjectReference.Create(this), Janela.Id, e.ClientX, e.ClientY);
+    }
+
+    private async Task OnResizePointerDown(PointerEventArgs e)
+    {
+        if (Janela.Maximizada) return;
+        await JS.InvokeVoidAsync("startResizePx", DotNetObjectReference.Create(this), Janela.Id, e.ClientX, e.ClientY);
+    }
+
+    [JSInvokable]
+    public void OnDragMove(string id, double x, double y)
+    {
+        Sys.MoverJanela(id, x, y);
+    }
+
+    [JSInvokable]
+    public void OnResizeMove(string id, double width, double height)
+    {
+        Sys.RedimensionarJanela(id, width, height);
+    }
+
+    protected override void OnInitialized()
+    {
+        Sys.OnJanelasChanged += OnSysChanged;
+    }
+
+    private void OnSysChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Sys.OnJanelasChanged -= OnSysChanged;
+    }
+}

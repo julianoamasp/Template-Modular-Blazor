@@ -1,0 +1,104 @@
+@page "/sistema/modulos"
+@rendermode InteractiveServer
+@using BlazorApp1.Models
+@inject ModuloService ModuloService
+@inject ModuloLoader ModuloLoader
+@inject SessionService SessionService
+
+@if (!SessionService.TemPermissao("Acessar"))
+{
+    <p class="text-red-500 p-4">Acesso negado.</p>
+    return;
+}
+
+<div class="p-4">
+    <h2 class="text-xl font-semibold mb-4">Módulos Instalados</h2>
+
+    @if (modulos == null)
+    {
+        <p>Carregando...</p>
+        return;
+    }
+
+    <FluentDataGrid Items="@(modulos.AsQueryable())" Class="w-full">
+        <PropertyColumn Title="Nome" Property="@(m => m.Nome)" />
+        <PropertyColumn Title="Versão" Property="@(m => m.Versao)" />
+        <TemplateColumn Title="Status">
+            <span class="px-2 py-0.5 rounded text-xs font-semibold @(context.Ativo ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")">
+                @(context.Ativo ? "Ativo" : "Desativado")
+            </span>
+        </TemplateColumn>
+        <TemplateColumn Title="Ações">
+            <div class="flex gap-1 whitespace-nowrap">
+                <button class="px-2 py-1 text-xs rounded font-medium @(context.Ativo ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-green-500 hover:bg-green-600 text-white")"
+                        @onclick="() => ToggleAtivo(context)">
+                    @(context.Ativo ? "Desativar" : "Ativar")
+                </button>
+            </div>
+        </TemplateColumn>
+    </FluentDataGrid>
+
+    <div class="mt-6">
+        <h3 class="text-lg font-semibold mb-2">Módulos na Pasta (carregados)</h3>
+        @if (ModuloLoader.LoadedModules.Count == 0)
+        {
+            <p class="text-gray-500">Nenhum módulo encontrado na pasta Modulos/.</p>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach (var info in ModuloLoader.LoadedModules.Values)
+                {
+                    <div class="border rounded p-3 bg-gray-50">
+                        <p class="font-semibold">@info.Nome <span class="text-xs text-gray-500">v@(info.Versao)</span></p>
+                        <p class="text-xs text-gray-600 mt-1">@info.Id</p>
+                        <p class="text-xs text-gray-500 truncate mt-1">@info.AssemblyPath</p>
+                        <p class="text-xs mt-2">
+                            Menus: @string.Join(", ", info.Menus.Select(m => m.Titulo))
+                        </p>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(erro))
+    {
+        <div class="mt-4 p-3 bg-red-100 text-red-700 rounded">@erro</div>
+    }
+</div>
+
+@code {
+    private List<Modulo>? modulos;
+    private string erro = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Carregar();
+    }
+
+    private async Task Carregar()
+    {
+        try
+        {
+            modulos = await ModuloService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task ToggleAtivo(Modulo modulo)
+    {
+        try
+        {
+            await ModuloService.ToggleAtivoAsync(modulo.Id);
+            await Carregar();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+}

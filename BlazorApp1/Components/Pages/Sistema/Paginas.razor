@@ -1,0 +1,451 @@
+@using BlazorApp1.Models
+@inject PaginaService PaginaService
+@inject IToastService ToastService
+@inject ModalService ModalService
+
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+
+    <div class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="px-6 py-3">
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Sistema</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                <span class="text-gray-900 font-medium">Páginas</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-6 py-6">
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-7 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Páginas</h2>
+                        <p class="text-sm text-gray-500">Gerenciamento de páginas e suas ações</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 border-b border-gray-100 flex items-center justify-between gap-4">
+                <div class="flex-1 max-w-xs">
+                    <FluentTextField @bind-Value="filtro" Placeholder="Buscar por nome ou título...">
+                        Buscar
+                    </FluentTextField>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button class="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" @onclick="AbrirNovo">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Nova Página
+                    </button>
+                </div>
+            </div>
+
+            <FluentDataGrid TGridItem="PaginaGrid" Items="@paginasFiltradas" Class="w-full">
+                <PropertyColumn Title="Id" Property="@(p => p.Id)" Sortable="true" />
+                <PropertyColumn Title="Nome" Property="@(p => p.Nome)" Sortable="true" />
+                <PropertyColumn Title="Título" Property="@(p => p.Titulo)" Sortable="true" />
+                <PropertyColumn Title="Componente" Property="@(p => p.Componente)" Sortable="true" />
+                <PropertyColumn Title="Página Pai" Property="@(p => p.PaginaPai)" Sortable="true" />
+                <PropertyColumn Title="Qtd Ações" Property="@(p => p.QuantidadeAcoes)" Sortable="true" />
+                <TemplateColumn Title="Status" Width="min-content">
+                    <div class="flex items-center h-full gap-1 px-1 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full @(context.IdSysStatus == 1 ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")">
+                            @(context.IdSysStatus == 1 ? "Ativo" : "Desativado")
+                        </span>
+                    </div>
+                </TemplateColumn>
+                <TemplateColumn Title="Ações" Width="min-content">
+                    <div class="flex items-center h-full gap-1 px-1 whitespace-nowrap">
+                        <button class="p-2 @(context.IdSysStatus == 1 ? "bg-orange-500 hover:bg-orange-600" : "bg-green-500 hover:bg-green-600") text-white rounded transition-colors" @onclick="() => ToggleStatus(context)" title="@(context.IdSysStatus == 1 ? "Desativar" : "Ativar")">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        </button>
+                        <button class="p-2 bg-teal-500 hover:bg-teal-600 text-white rounded transition-colors" @onclick="() => AbrirAcoes(context)" title="Gerenciar Ações">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </button>
+                        <button class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors" @onclick="() => AbrirEditar(context)" title="Editar">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </button>
+                        <button class="p-2 bg-red-500 hover:bg-red-600 text-white rounded transition-colors" @onclick="() => AbrirExcluir(context)" title="Excluir">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                </TemplateColumn>
+            </FluentDataGrid>
+
+            <div class="p-4 border-t border-gray-200 flex items-center justify-between">
+                <div class="text-sm text-gray-500">
+                    Mostrando <span class="font-medium text-gray-700">@paginas.Count</span> resultado(s)
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private string filtro = "";
+    private List<PaginaGrid> paginas = new();
+    private List<Pagina> todasPaginas = new();
+
+    private PaginaGrid? editando;
+    private string editandoNome = "";
+    private string editandoTitulo = "";
+    private string editandoComponente = "";
+    private string editandoIdPaginaPai = "";
+
+    private PaginaGrid? acoesPagina;
+    private List<AcaoGrid> acoes = new();
+    private List<AuxAcoesPagina> auxAcoes = new();
+    private string acaoEditandoIdAuxAcao = "";
+    private int? acaoEditandoId;
+    private int? deletandoAcaoId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        auxAcoes = await PaginaService.GetTodasAuxAcoesAsync();
+        await CarregarDados();
+    }
+
+    private async Task CarregarDados()
+    {
+        todasPaginas = await PaginaService.GetTodasPaginasAsync();
+        paginas = todasPaginas.Select(p => new PaginaGrid
+        {
+            Id = p.Id,
+            Nome = p.Nome,
+            Titulo = p.Titulo,
+            Componente = p.Componente ?? "-",
+            PaginaPai = p.PaginaPai?.Titulo ?? p.PaginaPai?.Nome ?? "-",
+            QuantidadeAcoes = p.Acoes.Count,
+            IdSysStatus = p.IdSysStatus
+        }).ToList();
+    }
+
+    private IQueryable<PaginaGrid> paginasFiltradas =>
+        paginas
+            .Where(p => string.IsNullOrWhiteSpace(filtro)
+                || p.Nome.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                || p.Titulo.Contains(filtro, StringComparison.OrdinalIgnoreCase))
+            .AsQueryable();
+
+    private List<Pagina> paginasDisponiveisPai =>
+        todasPaginas.Where(p => p.Id != (editando?.Id ?? 0)).OrderBy(p => p.Titulo).ToList();
+
+    private void AbrirNovo()
+    {
+        editando = null;
+        editandoNome = "";
+        editandoTitulo = "";
+        editandoComponente = "";
+        editandoIdPaginaPai = "";
+
+        ModalService.Mostrar(
+            "Nova Página",
+            @<div class="space-y-4 text-gray-700">
+                <FluentTextField @bind-Value="editandoNome" Placeholder="Nome (identificador)">
+                    Nome
+                </FluentTextField>
+                <FluentTextField @bind-Value="editandoTitulo" Placeholder="Título (exibição)">
+                    Título
+                </FluentTextField>
+                <FluentTextField @bind-Value="editandoComponente" Placeholder="Ex: BlazorApp1.Components.Pages.Sistema.Usuarios">
+                    Componente
+                </FluentTextField>
+                <FluentSelect TOption="string" @bind-Value="editandoIdPaginaPai">
+                    Página Pai
+                    <FluentOption Value="">Nenhuma (raiz)</FluentOption>
+                    @foreach (var p in paginasDisponiveisPai)
+                    {
+                        <FluentOption Value="@p.Id.ToString()">@p.Titulo</FluentOption>
+                    }
+                </FluentSelect>
+            </div>,
+            async () =>
+            {
+                if (string.IsNullOrWhiteSpace(editandoNome))
+                {
+                    ToastService.ShowWarning("Informe o nome");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(editandoTitulo))
+                {
+                    ToastService.ShowWarning("Informe o título");
+                    return;
+                }
+                var idPai = string.IsNullOrEmpty(editandoIdPaginaPai) ? (int?)null : int.Parse(editandoIdPaginaPai);
+                var componente = string.IsNullOrWhiteSpace(editandoComponente) ? null : editandoComponente.Trim();
+                var ok = await PaginaService.CreatePaginaAsync(editandoNome, editandoTitulo, idPai, componente);
+                if (!ok)
+                {
+                    ToastService.ShowWarning("Nome de página já existe");
+                    return;
+                }
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Página criada com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private void AbrirEditar(PaginaGrid pagina)
+    {
+        var p = todasPaginas.FirstOrDefault(x => x.Id == pagina.Id);
+        if (p == null) return;
+
+        editando = pagina;
+        editandoNome = p.Nome;
+        editandoTitulo = p.Titulo;
+        editandoComponente = p.Componente ?? "";
+        editandoIdPaginaPai = p.IdPaginaPai?.ToString() ?? "";
+
+        ModalService.Mostrar(
+            "Editar Página",
+            @<div class="space-y-4 text-gray-700">
+                <FluentTextField @bind-Value="editandoNome" Placeholder="Nome (identificador)">
+                    Nome
+                </FluentTextField>
+                <FluentTextField @bind-Value="editandoTitulo" Placeholder="Título (exibição)">
+                    Título
+                </FluentTextField>
+                <FluentTextField @bind-Value="editandoComponente" Placeholder="Ex: BlazorApp1.Components.Pages.Sistema.Usuarios">
+                    Componente
+                </FluentTextField>
+                <FluentSelect TOption="string" @bind-Value="editandoIdPaginaPai">
+                    Página Pai
+                    <FluentOption Value="">Nenhuma (raiz)</FluentOption>
+                    @foreach (var p in paginasDisponiveisPai)
+                    {
+                        <FluentOption Value="@p.Id.ToString()">@p.Titulo</FluentOption>
+                    }
+                </FluentSelect>
+            </div>,
+            async () =>
+            {
+                if (string.IsNullOrWhiteSpace(editandoNome))
+                {
+                    ToastService.ShowWarning("Informe o nome");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(editandoTitulo))
+                {
+                    ToastService.ShowWarning("Informe o título");
+                    return;
+                }
+                var idPai = string.IsNullOrEmpty(editandoIdPaginaPai) ? (int?)null : int.Parse(editandoIdPaginaPai);
+                var componente = string.IsNullOrWhiteSpace(editandoComponente) ? null : editandoComponente.Trim();
+                await PaginaService.UpdatePaginaAsync(editando!.Id, editandoNome, editandoTitulo, idPai, componente);
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Página atualizada com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private async Task ToggleStatus(PaginaGrid item)
+    {
+        await PaginaService.ToggleSysStatusPaginaAsync(item.Id);
+        await CarregarDados();
+        await InvokeAsync(StateHasChanged);
+        ToastService.ShowSuccess(item.IdSysStatus == 1 ? "Página desativada!" : "Página ativada!");
+    }
+
+    private void AbrirExcluir(PaginaGrid pagina)
+    {
+        ModalService.Mostrar(
+            "Confirmar Exclusão",
+            @<p class="text-gray-700">Tem certeza que deseja excluir a página <strong>@pagina.Titulo</strong>? A exclusão removerá também todas as ações vinculadas.</p>,
+            async () =>
+            {
+                var ok = await PaginaService.DeletePaginaAsync(pagina.Id);
+                if (!ok)
+                {
+                    ToastService.ShowWarning("Não é possível excluir: página possui subpáginas");
+                    return;
+                }
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Página excluída com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private void AbrirAcoes(PaginaGrid pagina)
+    {
+        acoesPagina = pagina;
+        acoes = todasPaginas.First(p => p.Id == pagina.Id).Acoes
+            .Select(a => new AcaoGrid { Id = a.Id, IdAuxAcao = a.IdAuxAcao, NomeAux = a.AuxAcao?.Nome ?? "" })
+            .ToList();
+        acaoEditandoIdAuxAcao = "";
+        acaoEditandoId = null;
+        deletandoAcaoId = null;
+
+        ModalService.Mostrar(
+            $"Ações - {pagina.Titulo}",
+            @<div class="text-gray-700">
+                <div class="flex items-center gap-2 mb-4">
+                    <FluentSelect TOption="string" @bind-Value="acaoEditandoIdAuxAcao" Class="flex-1" Placeholder="Selecione uma ação...">
+                        <FluentOption Value="">Selecione...</FluentOption>
+                        @foreach (var aux in auxAcoes)
+                        {
+                            <FluentOption Value="@aux.Id.ToString()">@aux.Nome</FluentOption>
+                        }
+                    </FluentSelect>
+                    @if (acaoEditandoId.HasValue)
+                    {
+                        <button class="px-3 py-1.5 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700" @onclick="SalvarAcao">
+                            Salvar
+                        </button>
+                        <button class="px-3 py-1.5 bg-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-300" @onclick="CancelarEdicaoAcao">
+                            Cancelar
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700" @onclick="AdicionarAcao">
+                            Adicionar
+                        </button>
+                    }
+                </div>
+                @if (acoes.Count == 0)
+                {
+                    <p class="text-sm text-gray-400">Nenhuma ação cadastrada.</p>
+                }
+                <div class="space-y-1">
+                    @foreach (var acao in acoes)
+                    {
+                        <div class="flex items-center justify-between py-1.5 px-3 bg-gray-50 rounded-lg">
+                            @if (deletandoAcaoId == acao.Id)
+                            {
+                                <span class="text-sm">Excluir <strong>@acao.NomeAux</strong>?</span>
+                                <div class="flex items-center gap-1">
+                                    <button class="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700" @onclick="() => ConfirmarExcluirAcao(acao)">Sim</button>
+                                    <button class="px-2 py-1 bg-gray-200 text-gray-700 text-xs rounded hover:bg-gray-300" @onclick="CancelarExcluirAcao">Não</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-sm">@acao.NomeAux</span>
+                                <div class="flex items-center gap-1">
+                                    <button class="p-1 text-gray-500 hover:text-blue-600" @onclick="() => IniciarEditarAcao(acao)" title="Editar">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    </button>
+                                    <button class="p-1 text-gray-500 hover:text-red-600" @onclick="() => IniciarExcluirAcao(acao)" title="Excluir">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>,
+            async () => { },
+            async () => { }
+        );
+    }
+
+    private void IniciarEditarAcao(AcaoGrid acao)
+    {
+        acaoEditandoId = acao.Id;
+        acaoEditandoIdAuxAcao = acao.IdAuxAcao.ToString();
+        ModalService.NotifyChanged();
+    }
+
+    private void CancelarEdicaoAcao()
+    {
+        acaoEditandoId = null;
+        acaoEditandoIdAuxAcao = "";
+        ModalService.NotifyChanged();
+    }
+
+    private async void SalvarAcao()
+    {
+        if (string.IsNullOrEmpty(acaoEditandoIdAuxAcao))
+        {
+            ToastService.ShowWarning("Selecione uma ação");
+            return;
+        }
+        await PaginaService.UpdateAcaoAsync(acaoEditandoId!.Value, int.Parse(acaoEditandoIdAuxAcao));
+        acaoEditandoId = null;
+        acaoEditandoIdAuxAcao = "";
+        await RecarregarAcoes();
+        ToastService.ShowSuccess("Ação atualizada!");
+    }
+
+    private async void AdicionarAcao()
+    {
+        if (string.IsNullOrEmpty(acaoEditandoIdAuxAcao))
+        {
+            ToastService.ShowWarning("Selecione uma ação");
+            return;
+        }
+        var ok = await PaginaService.CreateAcaoAsync(acoesPagina!.Id, int.Parse(acaoEditandoIdAuxAcao));
+        if (!ok)
+        {
+            ToastService.ShowWarning("Ação já existe para esta página");
+            return;
+        }
+        acaoEditandoIdAuxAcao = "";
+        await RecarregarAcoes();
+        ToastService.ShowSuccess("Ação adicionada!");
+    }
+
+    private void IniciarExcluirAcao(AcaoGrid acao)
+    {
+        deletandoAcaoId = acao.Id;
+        ModalService.NotifyChanged();
+    }
+
+    private void CancelarExcluirAcao()
+    {
+        deletandoAcaoId = null;
+        ModalService.NotifyChanged();
+    }
+
+    private async void ConfirmarExcluirAcao(AcaoGrid acao)
+    {
+        await PaginaService.DeleteAcaoAsync(acao.Id);
+        deletandoAcaoId = null;
+        await RecarregarAcoes();
+        ToastService.ShowSuccess("Ação excluída!");
+    }
+
+    private async Task RecarregarAcoes()
+    {
+        if (acoesPagina == null) return;
+        todasPaginas = await PaginaService.GetTodasPaginasAsync();
+        var paginaAtualizada = todasPaginas.First(p => p.Id == acoesPagina.Id);
+        acoes = paginaAtualizada.Acoes
+            .Select(a => new AcaoGrid { Id = a.Id, IdAuxAcao = a.IdAuxAcao, NomeAux = a.AuxAcao?.Nome ?? "" })
+            .ToList();
+        var p = paginas.First(x => x.Id == acoesPagina.Id);
+        p.QuantidadeAcoes = acoes.Count;
+        ModalService.NotifyChanged();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private class PaginaGrid
+    {
+        public int Id { get; set; }
+        public string Nome { get; set; } = "";
+        public string Titulo { get; set; } = "";
+        public string Componente { get; set; } = "";
+        public string PaginaPai { get; set; } = "";
+        public int QuantidadeAcoes { get; set; }
+        public int IdSysStatus { get; set; }
+    }
+
+    private class AcaoGrid
+    {
+        public int Id { get; set; }
+        public int IdAuxAcao { get; set; }
+        public string NomeAux { get; set; } = "";
+    }
+}

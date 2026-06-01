@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazorApp1.Modulos.Contracts\BlazorApp1.Modulos.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="module.json" CopyToOutputDirectory="Always" />
+    <Content Include="**/*.razor" />
+    <Content Include="**/*.cshtml" />
+    <Content Include="**/*.css" Exclude="**/*.bundle.css" />
+    <Content Include="**/*.js" />
+  </ItemGroup>
+
+  <Target Name="CopyToModulos" AfterTargets="Build">
+    <ItemGroup>
+      <ModuleFiles Include="$(OutputPath)*.dll" />
+      <ModuleFiles Include="$(OutputPath)module.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModuleFiles)" DestinationFolder="$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)\..\BlazorApp1\Modulos\HelloWorld'))" />
+  </Target>
+</Project>

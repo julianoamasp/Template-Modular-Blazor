@@ -1,0 +1,103 @@
+@page "/"
+@layout LayoutBranco
+@rendermode InteractiveServer
+@inject SessionService SessionService
+@inject AuthService AuthService
+@inject SysService Sys
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (carregando)
+{
+    <div class="h-screen flex items-center justify-center bg-gray-100">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p class="text-gray-500">Carregando...</p>
+        </div>
+    </div>
+}
+else if (SessionService.TemSessao)
+{
+    <div class="flex h-screen">
+        <NavMenu />
+        <div class="flex-1">
+            <Desktop />
+        </div>
+    </div>
+}
+else
+{
+    <Login />
+}
+
+@code {
+    private bool carregando = true;
+    private bool _paginaPadraoAberta = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                var sessionJson = await JS.InvokeAsync<string>("getUserSession");
+                if (!string.IsNullOrEmpty(sessionJson))
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(sessionJson);
+                    var root = doc.RootElement;
+                    if (root.TryGetProperty("userId", out var userIdProp) && userIdProp.ValueKind == System.Text.Json.JsonValueKind.Number)
+                    {
+                        var userId = userIdProp.GetInt32();
+                        var userAgent = await JS.InvokeAsync<string>("getUserAgent");
+                        var usuario = await AuthService.RestaurarSessaoAsync(userId, userAgent);
+                        if (usuario != null)
+                        {
+                            SessionService.Login(usuario, usuario.Perfil);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            carregando = false;
+            StateHasChanged();
+        }
+        else if (!carregando && SessionService.TemSessao && !_paginaPadraoAberta)
+        {
+            await AbrirPaginaPadrao();
+        }
+    }
+
+    private async Task AbrirPaginaPadrao()
+    {
+        var pagina = SessionService.Perfil?.PaginaPadrao;
+        if (pagina == null || string.IsNullOrEmpty(pagina.Componente)) return;
+
+        var type = Type.GetType(pagina.Componente);
+        if (type == null)
+        {
+            var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+            type = assembly.GetType(pagina.Componente);
+        }
+        if (type == null) return;
+
+        _paginaPadraoAberta = true;
+        Sys.AbrirJanela(pagina.Titulo, type, pagina);
+    }
+
+    private void OnSessionChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    protected override void OnInitialized()
+    {
+        SessionService.OnSessionChanged += OnSessionChanged;
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnSessionChanged -= OnSessionChanged;
+    }
+}

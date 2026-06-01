@@ -1,0 +1,39 @@
+@inject SysService Sys
+@implements IDisposable
+
+<div class="relative w-full h-full bg-gray-100 overflow-hidden" id="desktop-area">
+    @foreach (var janela in Sys.Janelas)
+    {
+        if (!janela.Minimizada)
+        {
+            <Window Janela="@janela" SemControles="@Sys.ModoJanelaUnica">
+                @if (janela.Componente != null)
+                {
+                    <DynamicComponent Type="@janela.Componente" />
+                }
+            </Window>
+        }
+    }
+
+    @if (Sys.Janelas.Count > 0 && Sys.MostrarBarraJanelas)
+    {
+        <Taskbar />
+    }
+</div>
+
+@code {
+    private void OnJanelasAlteradas()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    protected override void OnInitialized()
+    {
+        Sys.OnJanelasChanged += OnJanelasAlteradas;
+    }
+
+    public void Dispose()
+    {
+        Sys.OnJanelasChanged -= OnJanelasAlteradas;
+    }
+}

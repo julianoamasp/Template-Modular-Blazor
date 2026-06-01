@@ -1,0 +1,281 @@
+@page "/configuracoes"
+@inject ConfiguracaoService ConfiguracaoService
+@inject SessionService SessionService
+@inject SysService Sys
+@inject IJSRuntime JS
+
+<div class="p-6">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Configurações</h1>
+        <p class="text-gray-500 text-sm mt-1">Gerenciamento de configurações do usuário</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Configuração</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @foreach (var config in configuracoes)
+                    {
+                        var desativado = IsDesativado(config.Nome);
+                        var trClass = desativado ? "opacity-50" : "";
+                        var valorExibido = desativado && config.Nome == "QuantidadeMesmaJanelaSimultanea" ? "1" : config.Valor;
+
+                        <tr class="hover:bg-gray-50 @trClass">
+                            <td class="px-6 py-4">
+                                <div class="text-gray-900 font-medium">@config.Nome</div>
+                                <div class="text-xs text-gray-500">@GetDescricao(config.Nome)</div>
+                                @if (desativado)
+                                {
+                                    <div class="text-xs text-amber-500 mt-0.5">Requer QuantidadeJanela > 1</div>
+                                }
+                            </td>
+                            <td class="px-6 py-4">
+                                @if (config.Nome == "MostrarBarraJanelas")
+                                {
+                                    var labelClass = desativado ? "cursor-not-allowed" : "cursor-pointer";
+                                    var inputChecked = desativado ? false : config.Valor == "true";
+                                    var divClass = desativado ? "bg-gray-200" : "bg-gray-200 peer-checked:bg-blue-600";
+                                    <text>
+                                    <label class="relative inline-flex items-center @labelClass">
+                                        <input type="checkbox" class="sr-only peer"
+                                               checked="@inputChecked"
+                                               disabled="@desativado"
+                                               @onchange="() => SalvarCheck(config, !inputChecked)">
+                                        <div class="w-11 h-6 @divClass peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                                    </label>
+                                    </text>
+                                }
+                                else if (config.Nome == "AbrirNovaJanelaMaximizada")
+                                {
+                                    var labelClass = desativado ? "cursor-not-allowed" : "cursor-pointer";
+                                    var inputChecked = desativado ? true : config.Valor == "true";
+                                    var divClass = desativado ? "bg-blue-200 peer-checked:bg-blue-400" : "bg-gray-200 peer-checked:bg-blue-600";
+                                    <text>
+                                    <label class="relative inline-flex items-center @labelClass">
+                                        <input type="checkbox" class="sr-only peer"
+                                               checked="@inputChecked"
+                                               disabled="@desativado"
+                                               @onchange="() => SalvarCheck(config, !inputChecked)">
+                                        <div class="w-11 h-6 @divClass peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                                    </label>
+                                    </text>
+                                }
+                                else if (config.Nome == "Tema")
+                                {
+                                    <select class="px-3 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                                            @onchange="(ChangeEventArgs e) => SalvarTema(config, e.Value?.ToString())">
+                                        <option value="default-dark" selected="@(config.Valor == "default-dark")">Escuro Padrão</option>
+                                        <option value="apple-light" selected="@(config.Valor == "apple-light")">Claro Apple</option>
+                                    </select>
+                                }
+                                else if (editandoId == config.Id)
+                                {
+                                    <input type="number" min="1" @bind="novoValor" class="w-24 px-3 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500" />
+                                }
+                                else
+                                {
+                                    <span class="text-gray-700">@valorExibido</span>
+                                }
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                @if (config.Nome == "QuantidadeJanela")
+                                {
+                                    @if (editandoId == config.Id)
+                                    {
+                                        <button class="px-3 py-1 text-sm text-green-600 hover:bg-green-50 rounded mr-2" @onclick="() => Salvar(config)">Salvar</button>
+                                        <button class="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded" @onclick="Cancelar">Cancelar</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" @onclick="() => IniciarEdicao(config)" title="Editar">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                        </button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Configuracao> configuracoes = new();
+    private int? editandoId;
+    private string novoValor = "";
+    private bool isMultiJanela => int.TryParse(configuracoes.FirstOrDefault(c => c.Nome == "QuantidadeJanela")?.Valor, out var v) && v > 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarConfiguracoes();
+    }
+
+    private async Task CarregarConfiguracoes()
+    {
+        if (SessionService.UsuarioLogado == null) return;
+
+        var dbConfigs = await ConfiguracaoService.BuscarPorUsuario(SessionService.UsuarioLogado.Id);
+
+        var configsPadrao = new (string nome, string valorPadrao)[]
+        {
+            ("QuantidadeJanela", "1"),
+            ("QuantidadeMesmaJanelaSimultanea", "5"),
+            ("MostrarBarraJanelas", "false"),
+            ("AbrirNovaJanelaMaximizada", "false"),
+            ("Tema", "default-dark")
+        };
+
+        configuracoes = new List<Configuracao>();
+
+        foreach (var (nome, valorPadrao) in configsPadrao)
+        {
+            var existente = dbConfigs.FirstOrDefault(c => c.Nome == nome);
+            if (existente != null)
+                configuracoes.Add(existente);
+            else
+                configuracoes.Add(new Configuracao
+                {
+                    IdUsuario = SessionService.UsuarioLogado.Id,
+                    Nome = nome,
+                    Valor = valorPadrao
+                });
+        }
+    }
+
+    private string GetDescricao(string nome)
+    {
+        return nome switch
+        {
+            "QuantidadeMesmaJanelaSimultanea" => "Limite de janelas do mesmo tipo",
+            "QuantidadeJanela" => "Modo de janelas (1=única maximizada sem barra de título, >1=múltiplas)",
+            "MostrarBarraJanelas" => "Exibir barra de tarefas abaixo das janelas",
+            "AbrirNovaJanelaMaximizada" => "Abrir novas janelas já maximizadas",
+            "Tema" => "Tema de cores da aplicação",
+            _ => ""
+        };
+    }
+
+    private void IniciarEdicao(Configuracao config)
+    {
+        editandoId = config.Id;
+        novoValor = config.Valor;
+    }
+
+    private void Cancelar()
+    {
+        editandoId = null;
+        novoValor = "";
+    }
+
+    private async Task Salvar(Configuracao config)
+    {
+        if (config.Nome == "QuantidadeJanela")
+        {
+            if (int.TryParse(novoValor, out int valorInt) && valorInt >= 1)
+            {
+                config.Valor = novoValor;
+                await ConfiguracaoService.Salvar(config);
+                Sys.QuantidadeJanela = valorInt;
+                SessionService.SetQuantidadeJanela(valorInt);
+
+                if (valorInt == 1)
+                {
+                    await ForcarDefaults();
+                }
+                else
+                {
+                    var configBarra = configuracoes.FirstOrDefault(c => c.Nome == "MostrarBarraJanelas");
+                    if (configBarra != null)
+                    {
+                        Sys.MostrarBarraJanelas = configBarra.Valor == "true";
+                    }
+                }
+                editandoId = null;
+                novoValor = "";
+            }
+        }
+        else if (config.Nome == "QuantidadeMesmaJanelaSimultanea")
+        {
+            if (int.TryParse(novoValor, out int valorInt) && valorInt >= 1)
+            {
+                config.Valor = novoValor;
+                await ConfiguracaoService.Salvar(config);
+                Sys.LimiteJanelasSimultaneas = valorInt;
+                SessionService.SetQuantidadeMesmaJanelaSimultanea(valorInt);
+                editandoId = null;
+                novoValor = "";
+            }
+        }
+    }
+
+    private async Task SalvarCheck(Configuracao config, bool valor)
+    {
+        if (IsDesativado(config.Nome)) return;
+
+        var valorStr = valor ? "true" : "false";
+        config.Valor = valorStr;
+        await ConfiguracaoService.Salvar(config);
+
+        if (config.Nome == "MostrarBarraJanelas")
+        {
+            Sys.MostrarBarraJanelas = valor;
+            SessionService.SetMostrarBarraJanelas(valor);
+        }
+        else if (config.Nome == "AbrirNovaJanelaMaximizada")
+        {
+            Sys.AbrirNovaJanelaMaximizada = valor;
+            SessionService.SetAbrirNovaJanelaMaximizada(valor);
+        }
+    }
+
+    private async Task SalvarTema(Configuracao config, string? valor)
+    {
+        if (string.IsNullOrEmpty(valor)) return;
+        config.Valor = valor;
+        await ConfiguracaoService.Salvar(config);
+        Sys.Tema = valor;
+        SessionService.SetTema(valor);
+        await JS.InvokeVoidAsync("applyTheme", valor);
+    }
+
+    private bool IsDesativado(string nome) => nome != "QuantidadeJanela" && nome != "Tema" && !isMultiJanela;
+
+    private async Task ForcarDefaults()
+    {
+        var defaults = new (string nome, string valor, Action setSys, Action setSession)[]
+        {
+            ("QuantidadeMesmaJanelaSimultanea", "1",
+                () => Sys.LimiteJanelasSimultaneas = 1,
+                () => SessionService.SetQuantidadeMesmaJanelaSimultanea(1)),
+            ("MostrarBarraJanelas", "false",
+                () => Sys.MostrarBarraJanelas = false,
+                () => SessionService.SetMostrarBarraJanelas(false)),
+            ("AbrirNovaJanelaMaximizada", "true",
+                () => Sys.AbrirNovaJanelaMaximizada = true,
+                () => SessionService.SetAbrirNovaJanelaMaximizada(true))
+        };
+
+        foreach (var (nome, valor, setSys, setSession) in defaults)
+        {
+            var config = configuracoes.FirstOrDefault(c => c.Nome == nome);
+            if (config != null)
+            {
+                config.Valor = valor;
+                await ConfiguracaoService.Salvar(config);
+            }
+            setSys();
+            setSession();
+        }
+    }
+}

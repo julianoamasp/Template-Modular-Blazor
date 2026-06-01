@@ -1,0 +1,146 @@
+/* =============================================
+   Tema Claro Apple
+   ============================================= */
+
+/* Desktop area - light gradient */
+#desktop-area {
+    background: linear-gradient(135deg, #f2f2f6 0%, #e8e8ed 100%) !important;
+}
+
+/* Window outer container */
+.theme-apple-light div[data-window-id] {
+    background: #ffffff !important;
+    border: 0.5px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 0 1px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06) !important;
+    border-radius: 10px !important;
+}
+
+/* Window title bar */
+.theme-apple-light div[data-window-id] > div.h-8,
+.theme-apple-light div[data-window-id] > div.h-6 {
+    background: rgba(236, 236, 240, 0.95) !important;
+    backdrop-filter: saturate(180%) blur(20px) !important;
+    border-bottom: 0.5px solid rgba(0, 0, 0, 0.1) !important;
+    border-radius: 10px 10px 0 0 !important;
+}
+
+/* Window title text */
+.theme-apple-light div[data-window-id] [class*="text-sm font-medium"] {
+    color: #1d1d1f !important;
+}
+
+/* Window buttons - macOS traffic light style */
+.theme-apple-light div[data-window-id] button[title="Fechar"] {
+    background: #ff5f57 !important;
+    width: 12px !important;
+    height: 12px !important;
+    border-radius: 50% !important;
+    border: 0.5px solid rgba(0,0,0,0.1) !important;
+}
+.theme-apple-light div[data-window-id] button[title="Minimizar"] {
+    background: #fdbc40 !important;
+    width: 12px !important;
+    height: 12px !important;
+    border-radius: 50% !important;
+    border: 0.5px solid rgba(0,0,0,0.1) !important;
+}
+.theme-apple-light div[data-window-id] button[title="Maximizar"],
+.theme-apple-light div[data-window-id] button[title="Restaurar"] {
+    background: #33c748 !important;
+    width: 12px !important;
+    height: 12px !important;
+    border-radius: 50% !important;
+    border: 0.5px solid rgba(0,0,0,0.1) !important;
+}
+
+/* Hide SVG icons inside traffic-light buttons */
+.theme-apple-light div[data-window-id] button[title="Fechar"] svg,
+.theme-apple-light div[data-window-id] button[title="Minimizar"] svg,
+.theme-apple-light div[data-window-id] button[title="Maximizar"] svg,
+.theme-apple-light div[data-window-id] button[title="Restaurar"] svg {
+    display: none !important;
+}
+
+/* Window content area */
+.theme-apple-light div[data-window-id] [class*="bg-white"] {
+    background: #ffffff !important;
+}
+
+/* Taskbar */
+.theme-apple-light [class*="h-12 bg-gray-900"] {
+    background: rgba(236, 236, 240, 0.92) !important;
+    backdrop-filter: saturate(180%) blur(20px) !important;
+    border-top: 0.5px solid rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Taskbar text */
+.theme-apple-light [class*="h-12 bg-gray-900"] span {
+    color: #1d1d1f !important;
+}
+
+/* Active taskbar item */
+.theme-apple-light [class*="h-12 bg-gray-900"] [class*="bg-blue-600"] {
+    background: rgba(0, 122, 255, 0.12) !important;
+    border: 0.5px solid rgba(0, 122, 255, 0.3) !important;
+    border-radius: 4px !important;
+}
+
+/* Taskbar organize button */
+.theme-apple-light [class*="h-12 bg-gray-900"] button svg {
+    color: #1d1d1f !important;
+}
+
+/* Taskbar close button */
+.theme-apple-light [class*="h-12 bg-gray-900"] button[title="Fechar"]:hover {
+    background: #ff5f57 !important;
+}
+.theme-apple-light [class*="h-12 bg-gray-900"] button[title="Fechar"]:hover svg {
+    color: white !important;
+}
+
+/* NavMenu sidebar */
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 {
+    background: rgba(236, 236, 240, 0.97) !important;
+}
+
+/* NavMenu text */
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 * {
+    color: #1d1d1f !important;
+}
+
+/* NavMenu hover states */
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 [class*="hover:bg-gray-"]:hover,
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 [class*="hover:bg-gray-"]:hover * {
+    background: rgba(0, 0, 0, 0.05) !important;
+    color: #1d1d1f !important;
+    border-radius: 6px !important;
+}
+
+/* NavMenu bell/chat icons */
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 svg {
+    color: #86868b !important;
+}
+
+/* NavMenu active/selected items */
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 [class*="bg-blue-"] {
+    background: rgba(0, 122, 255, 0.12) !important;
+}
+
+/* NavMenu - expand toggle button icon */
+.theme-apple-light .flex.flex-col.h-screen.bg-gray-800 button svg {
+    color: #1d1d1f !important;
+}
+
+/* Organize menu popup in taskbar selector */
+.theme-apple-light [class*="bg-gray-800"].rounded-lg.shadow-lg {
+    background: rgba(236, 236, 240, 0.97) !important;
+}
+.theme-apple-light [class*="bg-gray-800"].rounded-lg.shadow-lg * {
+    color: #1d1d1f !important;
+}
+.theme-apple-light [class*="bg-gray-800"].rounded-lg.shadow-lg button:hover {
+    background: rgba(0, 122, 255, 0.12) !important;
+}
+.theme-apple-light [class*="bg-gray-700"] {
+    border-color: rgba(0, 0, 0, 0.08) !important;
+}

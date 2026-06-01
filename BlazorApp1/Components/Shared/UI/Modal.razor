@@ -1,0 +1,48 @@
+@rendermode InteractiveServer
+@inject ModalService ModalService
+@implements IDisposable
+
+@if (ModalService.Aberto)
+{
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-800">@ModalService.Titulo</h3>
+            </div>
+            
+            <div class="px-6 py-4">
+                @ModalService.Conteudo
+            </div>
+            
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
+                <button type="button" 
+                        class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                        @onclick="() => ModalService.Cancelar()">
+                    Cancelar
+                </button>
+                <button type="button" 
+                        class="px-4 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                        @onclick="() => ModalService.Confirmar()">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private void OnModalChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    protected override void OnInitialized()
+    {
+        ModalService.OnModalChanged += OnModalChanged;
+    }
+
+    public void Dispose()
+    {
+        ModalService.OnModalChanged -= OnModalChanged;
+    }
+}

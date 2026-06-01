@@ -1,0 +1,531 @@
+﻿@rendermode InteractiveServer
+@using BlazorApp1.Models
+@using System.Reflection
+@using System.Text.Json
+@inject SessionService SessionService
+@inject SysService Sys
+@inject ModalService ModalService
+@inject ConfiguracaoService ConfiguracaoService
+@inject PaginaService PaginaService
+@inject IJSRuntime JS
+@inject InformacaoSistemaService InformacaoSistemaService
+@inject NotificacaoService NotificacaoService
+@inject ChatStateService ChatStateService
+@inject MensagemService MensagemService
+@inject ModuloLoader ModuloLoader
+@inject ModuloService ModuloService
+@using BlazorApp1.Modulos.Contracts
+@implements IDisposable
+
+<div class="@(expandido ? "w-64" : "w-14") flex flex-col h-screen bg-gray-800 text-white transition-all duration-300 overflow-hidden">
+    <div class="p-2 flex items-center gap-2 border-b border-gray-700 min-h-12">
+        @if (expandido)
+        {
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+                @if (!string.IsNullOrEmpty(infoLogo))
+                {
+                    <img src="@infoLogo" alt="Logo" class="w-7 h-7 rounded object-contain flex-shrink-0" />
+                }
+                else
+                {
+                    <div class="w-7 h-7 rounded bg-blue-600 flex items-center justify-center flex-shrink-0">
+                        <span class="text-xs font-bold">@infoTitulo.Substring(0, Math.Min(1, infoTitulo.Length))</span>
+                    </div>
+                }
+                <span class="text-sm font-semibold truncate">@infoTitulo</span>
+            </div>
+        }
+        <button class="p-1.5 hover:bg-gray-700 rounded @(expandido ? "" : "mx-auto")" @onclick="Toggle">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                @if (expandido)
+                {
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                }
+                else
+                {
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                }
+            </svg>
+        </button>
+    </div>
+
+    <div class="p-2 flex flex-col items-center border-b border-gray-700 py-3">
+        @if (expandido)
+        {
+            <div class="flex items-center gap-3 w-full">
+                @if (!string.IsNullOrEmpty(SessionService.UsuarioLogado?.ImagemPath))
+                {
+                    <img src="@SessionService.UsuarioLogado.ImagemPath" alt="Avatar" class="w-10 h-10 rounded-full object-cover flex-shrink-0" />
+                }
+                else
+                {
+                    <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-base font-bold flex-shrink-0">
+                        @(SessionService.UsuarioLogado?.Login?.ToUpper().Substring(0, Math.Min(2, SessionService.UsuarioLogado?.Login?.Length ?? 0)) ?? "U")
+                    </div>
+                }
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium truncate">@SessionService.UsuarioLogado?.Login</p>
+                    @if (SessionService.Perfil != null)
+                    {
+                        <p class="text-xs text-gray-400">@SessionService.Perfil.Nome</p>
+                    }
+                </div>
+                <button class="p-1.5 hover:bg-gray-700 rounded" @onclick="AbrirConfiguracoes" title="Configurações">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+            <div class="flex items-center justify-center gap-1 mt-3">
+                <button class="relative p-2 bg-gray-700 hover:bg-gray-600 rounded" @onclick="AbrirNotificacoes" title="Notificações">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    @if (notificacoesNaoLidas > 0)
+                    {
+                        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">@notificacoesNaoLidas</span>
+                    }
+                </button>
+                <button class="relative p-2 bg-gray-700 hover:bg-gray-600 rounded" @onclick="AbrirMensagens" title="Mensagens">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    @if (mensagensNaoLidas > 0)
+                    {
+                        <span class="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">@mensagensNaoLidas</span>
+                    }
+                </button>
+                <button class="p-2 bg-gray-700 hover:bg-gray-600 rounded" @onclick="AlternarTelaCheia" title="Tela cheia">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+            <button class="mt-3 w-full px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded text-sm" @onclick="ConfirmarSaida">
+                Sair
+            </button>
+        }
+        else
+        {
+            @if (!string.IsNullOrEmpty(SessionService.UsuarioLogado?.ImagemPath))
+            {
+                <img src="@SessionService.UsuarioLogado.ImagemPath" alt="Avatar" class="w-10 h-10 rounded-full object-cover cursor-pointer flex-shrink-0" @onclick="AbrirConfiguracoes" title="@SessionService.UsuarioLogado?.Login" />
+            }
+            else
+            {
+                <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-base font-bold cursor-pointer" @onclick="AbrirConfiguracoes" title="@SessionService.UsuarioLogado?.Login">
+                    @(SessionService.UsuarioLogado?.Login?.ToUpper().Substring(0, Math.Min(2, SessionService.UsuarioLogado?.Login?.Length ?? 0)) ?? "U")
+                </div>
+            }
+        }
+    </div>
+
+    <nav class="flex-1 overflow-y-auto py-1">
+        @RenderNivel(itensMenu)
+    </nav>
+</div>
+
+@code {
+    private bool expandido = true;
+    private bool configuracaoCarregada = false;
+    private int notificacoesNaoLidas = 0;
+    private int mensagensNaoLidas = 0;
+    private int? _userId;
+    private List<MenuItemInfo> itensMenu = new();
+    private string infoTitulo = "Sistema";
+    private string infoLogo = "";
+
+    private void Toggle() => expandido = !expandido;
+
+    private async Task CarregarConfiguracao()
+    {
+        if (SessionService.UsuarioLogado != null && !configuracaoCarregada)
+        {
+            var limite = await ConfiguracaoService.GetQuantidadeMesmaJanelaSimultanea(SessionService.UsuarioLogado.Id);
+            var qtdJanela = await ConfiguracaoService.GetQuantidadeJanela(SessionService.UsuarioLogado.Id);
+            var mostrarBarra = await ConfiguracaoService.GetMostrarBarraJanelas(SessionService.UsuarioLogado.Id);
+            var abrirMax = await ConfiguracaoService.GetAbrirNovaJanelaMaximizada(SessionService.UsuarioLogado.Id);
+            var tema = await ConfiguracaoService.GetTema(SessionService.UsuarioLogado.Id);
+
+            Sys.LimiteJanelasSimultaneas = limite;
+            Sys.QuantidadeJanela = qtdJanela;
+            Sys.MostrarBarraJanelas = mostrarBarra;
+            Sys.AbrirNovaJanelaMaximizada = abrirMax;
+            Sys.Tema = tema;
+
+            SessionService.SetQuantidadeMesmaJanelaSimultanea(limite);
+            SessionService.SetQuantidadeJanela(qtdJanela);
+            SessionService.SetMostrarBarraJanelas(mostrarBarra);
+            SessionService.SetAbrirNovaJanelaMaximizada(abrirMax);
+            SessionService.SetTema(tema);
+
+            await JS.InvokeVoidAsync("applyTheme", tema);
+
+            configuracaoCarregada = true;
+        }
+        await CarregarNotificacoesNaoLidas();
+        await CarregarMensagensNaoLidas();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarInformacoes();
+        await CarregarConfiguracao();
+        await CarregarMenu();
+        await CarregarNotificacoesNaoLidas();
+        await CarregarMensagensNaoLidas();
+        if (SessionService.UsuarioLogado != null)
+        {
+            _userId = SessionService.UsuarioLogado.Id;
+            ChatStateService.RegistrarNotificacaoCallback(_userId.Value, OnNotificacaoAlterada);
+            ChatStateService.RegistrarMensagemCountCallback(_userId.Value, OnMensagemCountAlterada);
+        }
+    }
+
+    private async Task CarregarInformacoes()
+    {
+        var info = await InformacaoSistemaService.GetOrCreateAsync();
+        infoTitulo = info.Titulo;
+        infoLogo = info.LogoPath ?? "";
+    }
+
+    private async Task CarregarNotificacoesNaoLidas()
+    {
+        if (SessionService.UsuarioLogado != null)
+        {
+            notificacoesNaoLidas = await NotificacaoService.ContarNaoVisualizadasAsync(SessionService.UsuarioLogado.Id);
+        }
+        else
+        {
+            notificacoesNaoLidas = 0;
+        }
+    }
+
+    private async Task CarregarMensagensNaoLidas()
+    {
+        if (SessionService.UsuarioLogado != null)
+        {
+            mensagensNaoLidas = await MensagemService.ContarNaoVisualizadasAsync(SessionService.UsuarioLogado.Id);
+        }
+        else
+        {
+            mensagensNaoLidas = 0;
+        }
+    }
+
+    private async Task CarregarMenu()
+    {
+        try
+        {
+            var todas = await PaginaService.GetTodasPaginasAsync();
+            var paginasPermitidas = SessionService.Perfil?.AcoesPermitidas
+                .Select(r => r.Acao?.Pagina?.Id)
+                .Where(id => id.HasValue)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToHashSet() ?? new HashSet<int>();
+
+            var raizes = todas.Where(p => p.IdPaginaPai == null).ToList();
+
+            itensMenu = raizes
+                .Select(r => ConstruirItem(r, todas, paginasPermitidas))
+                .Where(i => i != null)
+                .ToList()!;
+
+            var modulosAtivos = await ModuloService.GetAtivosAsync();
+            var modulosAtivosIds = modulosAtivos.Select(m => m.Nome).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var modulosAtivosIdsConfig = modulosAtivos
+                .Select(m =>
+                {
+                    try { return System.Text.Json.JsonSerializer.Deserialize<ModuleJsonConfig>(m.JsonConfig ?? "{}")?.Id ?? ""; }
+                    catch { return ""; }
+                })
+                .Where(id => !string.IsNullOrEmpty(id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var moduleMenus = await ModuloLoader.ObterMenusAsync(modulosAtivosIdsConfig);
+            foreach (var mm in moduleMenus)
+            {
+                itensMenu.Add(ConverterMenuItem(mm));
+            }
+        }
+        catch
+        {
+            itensMenu.Clear();
+        }
+    }
+
+    private MenuItemInfo? ConstruirItem(Pagina pagina, List<Pagina> todas, HashSet<int> paginasPermitidas)
+    {
+        var temComponente = !string.IsNullOrEmpty(pagina.Componente);
+        var filhos = todas
+            .Where(p => p.IdPaginaPai == pagina.Id && !string.IsNullOrEmpty(p.Componente) && paginasPermitidas.Contains(p.Id))
+            .ToList();
+
+        if (!temComponente && filhos.Count == 0)
+            return null;
+
+        if (temComponente && !paginasPermitidas.Contains(pagina.Id))
+            return null;
+
+        var item = new MenuItemInfo
+        {
+            Id = pagina.Id,
+            Titulo = pagina.Titulo,
+            ComponenteType = pagina.Componente ?? "",
+            Icone = ObterIcone(pagina.Nome),
+            TemFilhos = !temComponente && filhos.Count > 0
+        };
+
+        if (item.TemFilhos)
+        {
+            item.Filhos = filhos.Select(f => new MenuItemInfo
+            {
+                Id = f.Id,
+                Titulo = f.Titulo,
+                ComponenteType = f.Componente ?? "",
+                Icone = ObterIcone(f.Nome)
+            }).ToList();
+        }
+
+        return item;
+    }
+
+    private string ObterIcone(string nome)
+    {
+        return nome switch
+        {
+            "Debug" => "M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4",
+            "Sistema" => "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z",
+            "Usuarios" => "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z",
+            "Perfil" => "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
+            "Paginas" => "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+            "AuxiliarAcoes" => "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
+            "MeuPerfil" => "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
+            "TesteNotific" => "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9",
+            _ => "M4 6h16M4 12h16M4 18h16"
+        };
+    }
+
+    private void AbrirPagina(MenuItemInfo item)
+    {
+        if (string.IsNullOrEmpty(item.ComponenteType)) return;
+        var type = Type.GetType(item.ComponenteType);
+        if (type == null)
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            type = assembly.GetType(item.ComponenteType);
+        }
+        if (type == null)
+        {
+            type = ModuloLoader.ResolverComponente(item.ComponenteType);
+        }
+        if (type != null)
+        {
+            Sys.AbrirJanela(item.Titulo, type, GetPagina(type));
+        }
+    }
+
+    private MenuItemInfo ConverterMenuItem(MenuItemModulo mm)
+    {
+        var item = new MenuItemInfo
+        {
+            Id = mm.Id.GetHashCode(),
+            Titulo = mm.Titulo,
+            ComponenteType = mm.Componente ?? "",
+            Icone = mm.Icone ?? ObterIcone(mm.Titulo),
+            TemFilhos = mm.Children.Count > 0
+        };
+
+        if (item.TemFilhos)
+        {
+            item.Filhos = mm.Children.Select(ConverterMenuItem).ToList();
+        }
+
+        return item;
+    }
+
+    private RenderFragment RenderNivel(List<MenuItemInfo> items) => builder =>
+    {
+        foreach (var item in items)
+        {
+            builder.OpenComponent<MenuItem>(0);
+            builder.AddAttribute(1, "Icon", item.Icone);
+            builder.AddAttribute(2, "Label", item.Titulo);
+            builder.AddAttribute(3, "Expanded", expandido);
+
+            if (item.TemFilhos)
+            {
+                builder.AddAttribute(4, "TemSubmenu", true);
+                var _filhos = item.Filhos;
+                builder.AddAttribute(5, "ChildContent", (RenderFragment)(b =>
+                {
+                    foreach (var filho in _filhos)
+                    {
+                        b.OpenComponent<MenuItem>(0);
+                        b.AddAttribute(1, "Icon", filho.Icone);
+                        b.AddAttribute(2, "Label", filho.Titulo);
+                        b.AddAttribute(3, "Expanded", expandido);
+
+                        if (filho.TemFilhos)
+                        {
+                            b.AddAttribute(4, "TemSubmenu", true);
+                            var netos = filho.Filhos;
+                            b.AddAttribute(5, "ChildContent", (RenderFragment)(bb =>
+                            {
+                                foreach (var neto in netos)
+                                {
+                                    bb.OpenComponent<MenuItem>(0);
+                                    bb.AddAttribute(1, "Icon", neto.Icone);
+                                    bb.AddAttribute(2, "Label", neto.Titulo);
+                                    bb.AddAttribute(3, "Expanded", expandido);
+                                    bb.AddAttribute(4, "OnClick", (Action)(() => AbrirPagina(neto)));
+                                    bb.CloseComponent();
+                                }
+                            }));
+                        }
+                        else
+                        {
+                            b.AddAttribute(4, "OnClick", (Action)(() => AbrirPagina(filho)));
+                        }
+
+                        b.CloseComponent();
+                    }
+                }));
+            }
+            else
+            {
+                builder.AddAttribute(4, "OnClick", (Action)(() => AbrirPagina(item)));
+            }
+
+            builder.CloseComponent();
+        }
+    };
+
+    private async Task ConfirmarSaida()
+    {
+        ModalService.Mostrar(
+            "Confirmar Saída",
+            @<p class="text-gray-700">Tem certeza que deseja sair do sistema?</p>,
+            async () =>
+            {
+                await JS.InvokeVoidAsync("clearUserSession");
+                SessionService.Logout();
+                Sys.Janelas.Clear();
+                configuracaoCarregada = false;
+                itensMenu.Clear();
+            },
+            async () => { }
+        );
+    }
+
+    private void AbrirConfiguracoes() => Sys.AbrirJanela("Configurações", typeof(BlazorApp1.Components.Pages.Configuracoes), GetPagina(typeof(BlazorApp1.Components.Pages.Configuracoes)));
+
+    private void AbrirNotificacoes() => Sys.AbrirJanela("Notificação", typeof(BlazorApp1.Components.Pages.Sistema.Notificacao), GetPagina(typeof(BlazorApp1.Components.Pages.Sistema.Notificacao)));
+    private void AbrirMensagens() => Sys.AbrirJanela("Mensagens", typeof(BlazorApp1.Components.Pages.Sistema.Mensagens), GetPagina(typeof(BlazorApp1.Components.Pages.Sistema.Mensagens)));
+
+    private async Task AlternarTelaCheia()
+    {
+        await JS.InvokeVoidAsync("toggleFullscreen");
+    }
+
+    private async void OnSessionChanged()
+    {
+        if (SessionService.UsuarioLogado == null)
+        {
+            if (_userId.HasValue)
+            {
+                ChatStateService.RemoverNotificacaoCallback(_userId.Value, OnNotificacaoAlterada);
+                ChatStateService.RemoverMensagemCountCallback(_userId.Value, OnMensagemCountAlterada);
+                _userId = null;
+            }
+            configuracaoCarregada = false;
+            itensMenu.Clear();
+            notificacoesNaoLidas = 0;
+            mensagensNaoLidas = 0;
+        }
+        await InvokeAsync(async () =>
+        {
+            await CarregarConfiguracao();
+            await CarregarMenu();
+            await CarregarNotificacoesNaoLidas();
+            await CarregarMensagensNaoLidas();
+            if (SessionService.UsuarioLogado != null)
+            {
+                if (_userId.HasValue)
+                {
+                    ChatStateService.RemoverNotificacaoCallback(_userId.Value, OnNotificacaoAlterada);
+                    ChatStateService.RemoverMensagemCountCallback(_userId.Value, OnMensagemCountAlterada);
+                }
+                _userId = SessionService.UsuarioLogado.Id;
+                ChatStateService.RegistrarNotificacaoCallback(_userId.Value, OnNotificacaoAlterada);
+                ChatStateService.RegistrarMensagemCountCallback(_userId.Value, OnMensagemCountAlterada);
+            }
+            StateHasChanged();
+        });
+    }
+
+    protected override void OnInitialized()
+    {
+        SessionService.OnSessionChanged += OnSessionChanged;
+    }
+
+    private async Task OnNotificacaoAlterada()
+    {
+        await InvokeAsync(async () =>
+        {
+            await CarregarNotificacoesNaoLidas();
+            StateHasChanged();
+        });
+    }
+
+    private async Task OnMensagemCountAlterada()
+    {
+        await InvokeAsync(async () =>
+        {
+            await CarregarMensagensNaoLidas();
+            StateHasChanged();
+        });
+    }
+
+    private Pagina? GetPagina(Type tipo)
+    {
+        if (SessionService.Perfil == null) return null;
+        var paginas = SessionService.Perfil.AcoesPermitidas
+            .Select(r => r.Acao?.Pagina)
+            .Where(p => p != null)
+            .Distinct()
+            .ToList();
+
+        var nomeMapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Perfis"] = "Perfil",
+            ["Informacoes"] = "Informacoes",
+            ["MeuPerfil"] = "MeuPerfil"
+        };
+
+        var nomeTipo = nomeMapa.TryGetValue(tipo.Name, out var mapeado) ? mapeado : tipo.Name;
+        return paginas.FirstOrDefault(p => string.Equals(p!.Nome, nomeTipo, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnSessionChanged -= OnSessionChanged;
+        if (_userId.HasValue)
+        {
+            ChatStateService.RemoverNotificacaoCallback(_userId.Value, OnNotificacaoAlterada);
+            ChatStateService.RemoverMensagemCountCallback(_userId.Value, OnMensagemCountAlterada);
+        }
+    }
+
+    private class MenuItemInfo
+    {
+        public int Id { get; set; }
+        public string Titulo { get; set; } = "";
+        public string ComponenteType { get; set; } = "";
+        public string Icone { get; set; } = "";
+        public bool TemFilhos { get; set; }
+        public List<MenuItemInfo> Filhos { get; set; } = new();
+    }
+}

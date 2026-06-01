@@ -1,0 +1,279 @@
+@page "/template/documentacao"
+
+<div class="p-8 max-w-5xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">Documentação do Sistema</h1>
+        <p class="text-gray-500 mt-1">Fluxo completo da aplicação: do login à tela principal, notificações e mensagens</p>
+    </div>
+
+    <div class="space-y-8">
+
+        <!-- 1. Login -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 1</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Tela de Login</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Ao acessar a aplicação, o usuário é apresentado à tela de login, que exibe:</p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li><strong class="text-gray-900">Logo</strong> do sistema (configurável em Informações)</li>
+                    <li><strong class="text-gray-900">Título</strong> da aplicação (configurável)</li>
+                    <li><strong class="text-gray-900">Campo de login</strong> — nome de usuário</li>
+                    <li><strong class="text-gray-900">Campo de senha</strong> — input com type=password</li>
+                    <li><strong class="text-gray-900">Botão Entrar</strong> — valida credenciais e inicia sessão</li>
+                </ul>
+                <div class="mt-3 p-3 bg-blue-50 rounded-lg text-sm">
+                    <strong>Fluxo:</strong> O usuário digita login/senha e clica em Entrar. O <code class="text-blue-700">AuthService.ValidarLoginAsync</code> consulta o banco, monta o objeto Usuario com Perfil e Ações permitidas, registra o histórico de login, e chama <code class="text-blue-700">SessionService.Login</code> para estabelecer a sessão.
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Restauração de Sessão -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 2</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Restauração de Sessão (Tela Branca)</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>A página principal (<code class="text-blue-700">TelaBranca.razor</code>, rota <code class="text-blue-700">/</code>) gerencia o ciclo de vida da sessão:</p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li><strong>Carregando:</strong> Enquanto verifica se há sessão salva, exibe um spinner</li>
+                    <li><strong>Sessão existente:</strong> Se <code class="text-blue-700">sessionStorage</code> contém userId, chama <code class="text-blue-700">AuthService.RestaurarSessaoAsync</code> para recarregar usuário + perfil + permissões</li>
+                    <li><strong>Sem sessão:</strong> Renderiza o componente <code class="text-blue-700">Login</code></li>
+                </ul>
+                <div class="mt-3 p-3 bg-blue-50 rounded-lg text-sm">
+                    <strong>Após login ou restauração, a tela principal é montada com dois grandes painéis:</strong>
+                    <ul class="list-disc pl-6 mt-2 space-y-1">
+                        <li><strong>NavMenu</strong> (à esquerda) — menu de navegação dinâmico baseado nas permissões do perfil</li>
+                        <li><strong>Desktop</strong> (centro) — área de trabalho onde as janelas são abertas</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Tela Principal -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 3</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Tela Principal — Desktop + NavMenu</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Após autenticação, a tela principal é composta por:</p>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">NavMenu (Barra Lateral Esquerda)</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Menu colapsável (<strong class="text-gray-900">w-64</strong> expandido, <strong class="text-gray-900">w-14</strong> recolhido)</li>
+                    <li>Topo: logotipo + título do sistema (carregados de <code class="text-blue-700">InformacaoSistema</code>)</li>
+                    <li>Informações do usuário: avatar (imagem ou iniciais), nome, botão de configurações (engrenagem)</li>
+                    <li>Badges de notificações não lidas (vermelho) e mensagens não lidas (azul) com atualização em tempo real via SignalR</li>
+                    <li>Menu dinâmico construído a partir de <code class="text-blue-700">PaginaService.GetTodasPaginasAsync</code> — itens do banco de dados</li>
+                    <li>Permissões: só aparecem páginas onde o perfil tem pelo menos um <code class="text-blue-700">RelacionamentoAcaoPerfil</code></li>
+                    <li>Estrutura em árvore: páginas com <code class="text-blue-700">IdPaginaPai == null</code> são raízes; páginas com <code class="text-blue-700">Componente</code> populado são clicáveis; páginas sem <code class="text-blue-700">Componente</code> mas com filhos são cabeçalhos de grupo</li>
+                    <li>Botão <strong class="text-gray-900">Sair</strong> no final (confirma antes de deslogar)</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Desktop (Área Central)</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Área <code class="text-blue-700">#desktop-area</code> com fundo <code class="text-blue-700">bg-gray-100</code></li>
+                    <li>Gerencia janelas através do <code class="text-blue-700">SysService</code></li>
+                    <li>Janelas são componentes renderizados dentro de <code class="text-blue-700">Window.razor</code> com suporte a:
+                        <ul class="list-disc pl-6 mt-1">
+                            <li>Arrastar (drag) pela barra de título</li>
+                            <li>Redimensionar (canto inferior direito)</li>
+                            <li>Minimizar, Maximizar/Restaurar, Fechar</li>
+                            <li>Duplo clique na barra de título para maximizar/restaurar</li>
+                        </ul>
+                    </li>
+                    <li>Se <code class="text-blue-700">MostrarBarraJanelas</code> estiver ativo, exibe a <strong class="text-gray-900">Taskbar</strong> na parte inferior com:
+                        <ul class="list-disc pl-6 mt-1">
+                            <li>Botões para cada janela (clica para trazer frente / minimizar / restaurar)</li>
+                            <li>Menu "Organizar Janelas" (Horizontal, Mural, Cascata)</li>
+                        </ul>
+                    </li>
+                    <li>A página padrão do perfil é aberta automaticamente maximizada ao entrar</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 4. Página Padrão -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 4</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Abertura da Página Padrão</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Após a sessão ser estabelecida (login ou restauração), <code class="text-blue-700">TelaBranca.razor</code> abre automaticamente a página padrão configurada no perfil:</p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Lê <code class="text-blue-700">SessionService.Perfil.PaginaPadrao</code> — a página configurada como padrão para o perfil do usuário</li>
+                    <li>Resolve o tipo do componente via <code class="text-blue-700">Type.GetType</code> (assembly name)</li>
+                    <li>Chama <code class="text-blue-700">Sys.AbrirJanela(titulo, type, pagina)</code> — abre maximizada (se <code class="text-blue-700">ModoJanelaUnica</code> ou <code class="text-blue-700">AbrirNovaJanelaMaximizada</code>)</li>
+                    <li>Flag <code class="text-blue-700">_paginaPadraoAberta</code> impede abertura duplicada</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 5. Configurações -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 5</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Configurações do Usuário</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Acessado pelo botão de engrenagem na NavMenu. Abre uma janela com tabela de configurações:</p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li><strong>QuantidadeJanela</strong> — modo de janelas (1 = única maximizada sem barra de título, >1 = múltiplas)</li>
+                    <li><strong>QuantidadeMesmaJanelaSimultanea</strong> — limite de janelas do mesmo tipo (desativado se janela única)</li>
+                    <li><strong>MostrarBarraJanelas</strong> — exibir barra de tarefas (desativado se janela única)</li>
+                    <li><strong>AbrirNovaJanelaMaximizada</strong> — novas janelas já maximizadas (ativado por padrão se janela única)</li>
+                    <li><strong>Tema</strong> — tema de cores da aplicação (Escuro Padrão / Claro Apple)</li>
+                </ul>
+                <p class="mt-2 text-sm">Configurações dependentes de <strong>QuantidadeJanela</strong> são desativadas e forçadas para valores padrão quando <code class="text-blue-700">QuantidadeJanela == 1</code>.</p>
+            </div>
+        </section>
+
+        <!-- 6. Notificações -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Fluxo</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Notificações</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>O sistema de notificações é composto por <strong>3 tipos</strong>:</p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li><strong class="text-blue-600">Aviso</strong> (Id=1) — notificações textuais normais</li>
+                    <li><strong class="text-purple-600">Sonora</strong> (Id=2) — notificações com alerta sonoro; são agrupadas na tela com sub-itens e badge "N pendente(s)"</li>
+                    <li><strong class="text-teal-600">Chat</strong> (Id=3) — notificações automáticas de nova mensagem (contém login do remetente + texto no campo Objeto JSON)</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Tela de Notificações</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Exibe notificações agrupadas em um <code class="text-blue-700">FluentDataGrid</code> com colunas: Tipo, Título, Mensagem, Data, Visualizada</li>
+                    <li>Badges coloridos na coluna Tipo: azul (Aviso), roxo (Sonora), teal (Chat)</li>
+                    <li>Notificações sonoras aparecem consolidadas como "Alerta Sonoro" com uma lista expansível de alertas</li>
+                    <li>Botão "Marcar lida" para notificações individuais</li>
+                    <li>Botão "Marcar todas como lidas" no topo</li>
+                    <li>Botão "Disparar N alerta(s) sonoro(s)" para tocar o som pendente</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Alerta Sonoro Global</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Componente <code class="text-blue-700">AlertaSonoroHandler.razor</code> (com <code class="text-blue-700">@@rendermode InteractiveServer</code>) registrado em <code class="text-blue-700">App.razor</code></li>
+                    <li>Monitora notificações sonoras pendentes localmente e via <code class="text-blue-700">ChatStateService</code> (cross-circuit)</li>
+                    <li>Exibe modal com alertas agrupados e toca som via <code class="text-blue-700">window.playAlertSound()</code> (Web Audio API — oscilador 880Hz)</li>
+                    <li>Controle de dedup via <code class="text-blue-700">_ultimoTotalSonoras</code> — só exibe modal quando o total de sonoras pendentes aumenta</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Atualização em Tempo Real</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li><code class="text-blue-700">NotificacaoService</code> dispara <code class="text-blue-700">OnNotificacoesAlteradas</code> (mesmo circuito) + chama <code class="text-blue-700">ChatStateService.NotificarNotificacaoAsync</code> (cross-circuit)</li>
+                    <li>A NavMenu assina ambos os eventos para atualizar o badge vermelho em tempo real</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Página de Teste</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Em <strong>Teste → Notificação</strong> (rota <code class="text-blue-700">/sistema/teste/notificacao</code>)</li>
+                    <li>Selects para escolher usuário destinatário e tipo de notificação</li>
+                    <li>Campos de título e mensagem</li>
+                    <li>Botão "Enviar" — cria notificação via <code class="text-blue-700">NotificacaoService.CriarNotificacaoAsync</code></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 7. Mensagens -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Fluxo</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Mensagens (Chat)</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>O sistema de chat permite comunicação em tempo real entre usuários logados:</p>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Arquitetura</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li><strong>ChatStateService</strong> (Singleton) — mantém lista de usuários online e callbacks por circuito para:
+                        <ul class="list-disc pl-6">
+                            <li>Entrega de mensagens em tempo real (<code class="text-blue-700">RegistrarMensagemCallback</code>)</li>
+                            <li>Atualização de contagem de não lidas (<code class="text-blue-700">RegistrarMensagemCountCallback</code>)</li>
+                            <li>Notificações push (<code class="text-blue-700">RegistrarNotificacaoCallback</code>)</li>
+                        </ul>
+                    </li>
+                    <li><strong>Online automático</strong>: login/logout sem precisar abrir a página de chat</li>
+                    <li>SignalR Hub em <code class="text-blue-700">/chat</code> para escalabilidade futura</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Tela de Mensagens</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Layout dividido: <strong>esquerda</strong> = lista de usuários online, <strong>direita</strong> = conversa</li>
+                    <li>Ao clicar em um usuário online, carrega a conversa (últimas 50 mensagens)</li>
+                    <li>Mensagens do remetente: alinhadas à direita, fundo azul</li>
+                    <li>Mensagens do destinatário: alinhadas à esquerda, fundo cinza claro</li>
+                    <li>Cada mensagem exibe data/hora</li>
+                    <li>Marcador de visualização ao abrir a conversa (<code class="text-blue-700">DataVisualizacao</code> é atualizado)</li>
+                    <li>Campo de texto + botão "Enviar"</li>
+                    <li>Ao enviar:
+                        <ul class="list-disc pl-6">
+                            <li>Mensagem salva via <code class="text-blue-700">MensagemService.SalvarMensagemAsync</code></li>
+                            <li>Notifica o destinatário via callback do ChatStateService</li>
+                            <li>Cria notificação tipo Chat (Id=3) com login + texto no Objeto JSON</li>
+                            <li>Atualiza o contador de mensagens não lidas do destinatário</li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-gray-900 mt-4">Badge de Mensagens na NavMenu</h3>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>A NavMenu registra callback de contagem via <code class="text-blue-700">ChatStateService.RegistrarMensagemCountCallback</code></li>
+                    <li>Badge azul exibe número de mensagens não lidas, atualizado em tempo real</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 8. Seed Data -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Referência</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Seed Data</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>IDs fixos usados no banco de dados (criados em <code class="text-blue-700">AppDbContext.OnModelCreating</code>):</p>
+                <div class="grid grid-cols-2 gap-4 mt-3">
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <h4 class="font-semibold text-gray-900">Tabelas</h4>
+                        <ul class="text-sm space-y-0.5 mt-1">
+                            <li>SysStatus: Ativo=1, Desativado=2</li>
+                            <li>AuxAcoes: Adicionar=1, Editar=2, Remover=3, Acessar=4</li>
+                            <li>NotificacaoTipo: Aviso=1, Sonora=2, Chat=3</li>
+                            <li>InformacaoSistema: Id=1</li>
+                        </ul>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <h4 class="font-semibold text-gray-900">Páginas</h4>
+                        <ul class="text-sm space-y-0.5 mt-1">
+                            <li>Usuarios(1), Perfil(2), Sistema(3), Paginas(4)</li>
+                            <li>Debug(5), AuxiliarAcoes(12), Mensagens(13)</li>
+                            <li>Notificacao(14), Informacoes(15), MeuPerfil(16)</li>
+                            <li>Teste(17), TesteNotific(18)</li>
+                            <li>Template(19), Documentacao(20)</li>
+                        </ul>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <h4 class="font-semibold text-gray-900">Perfis</h4>
+                        <ul class="text-sm space-y-0.5 mt-1">
+                            <li>Administrador (Id=1, Página Padrão=Usuarios)</li>
+                        </ul>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <h4 class="font-semibold text-gray-900">Usuários</h4>
+                        <ul class="text-sm space-y-0.5 mt-1">
+                            <li>admin / admin (Id=1, Perfil=Administrador)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+@code { }

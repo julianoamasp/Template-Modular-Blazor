@@ -1,0 +1,25 @@
+@namespace BlazorApp1.Modulos.HelloWorld.Pages
+
+<div class="p-6">
+    <div class="bg-gradient-to-r from-rose-500 to-pink-600 rounded-lg p-8 text-white shadow-lg">
+        <h1 class="text-3xl font-bold">Exemplo 3</h1>
+        <p class="mt-2 text-lg text-rose-100">Página dentro de um sub-grupo hierárquico.</p>
+    </div>
+
+    <div class="mt-6 border rounded-lg p-4 bg-white shadow-sm">
+        <h3 class="font-semibold text-gray-800">Hierarquia</h3>
+        <ul class="mt-2 text-sm text-gray-600 space-y-1">
+            <li>Hello World <span class="text-gray-400">(grupo raiz)</span></li>
+            <li class="ml-4">Sub Grupo <span class="text-gray-400">(grupo aninhado)</span></li>
+            <li class="ml-8 text-blue-600 font-medium">→ Exemplo 3 <span class="text-gray-400">(página atual)</span></li>
+        </ul>
+    </div>
+
+    <div class="mt-4 border rounded-lg p-4 bg-yellow-50 border-yellow-200">
+        <p class="text-sm text-yellow-800">
+            <strong>Teste de navegação:</strong> A hierarquia de menus é suportada com profundidade arbitrária.
+            O <code class="text-blue-600">ModuloLoader.ConstruirArvore()</code> processa a lista plana do
+            <code class="text-blue-600">module.json</code> em uma árvore multi-nível.
+        </p>
+    </div>
+</div>

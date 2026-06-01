@@ -1,0 +1,14 @@
+C:\Users\jsmendes\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\build\..\_framework\blazor.server.js
+C:\Users\jsmendes\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\build\..\_framework\blazor.web.js
+Components\Layout\ReconnectModal.razor.js
+C:\Users\jsmendes\source\repos\BlazorApp1\BlazorApp1\wwwroot\app.css
+C:\Users\jsmendes\source\repos\BlazorApp1\BlazorApp1\wwwroot\js\window.js
+C:\Users\jsmendes\source\repos\BlazorApp1\BlazorApp1\wwwroot\css\tema-apple-light.css
+C:\Users\jsmendes\source\repos\BlazorApp1\BlazorApp1\Components\Layout\ReconnectModal.razor.js
+C:\Users\jsmendes\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\_framework\blazor.server.js
+C:\Users\jsmendes\.nuget\packages\microsoft.aspnetcore.app.internal.assets\10.0.8\_framework\blazor.web.js
+wwwroot\app.css
+wwwroot\css\tema-apple-light.css
+wwwroot\favicon.png
+wwwroot\js\window.js
+wwwroot\user_1_20260526181310.png

@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="..\build\BlazorApp1.Modulos.HelloWorld.props" />
+</Project>

@@ -1,0 +1,377 @@
+@inject SessionService SessionService
+@inject PerfilService PerfilService
+@inject PaginaService PaginaService
+@inject IToastService ToastService
+@inject ModalService ModalService
+
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+
+    <div class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="px-6 py-3">
+            <div class="flex items-center gap-2 text-sm text-gray-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                <span>Sistema</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                <span class="text-gray-900 font-medium">Perfis</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-6 py-6">
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-7 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Perfis</h2>
+                        <p class="text-sm text-gray-500">Gerenciamento de perfis e permissões</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 border-b border-gray-100 flex items-center justify-between gap-4">
+                <div class="flex-1 max-w-xs">
+                    <FluentTextField @bind-Value="filtro" Placeholder="Buscar por nome...">
+                        Buscar
+                    </FluentTextField>
+                </div>
+                <div class="flex items-center gap-2">
+                    @if (temAdicionar)
+                    {
+                        <button class="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors" @onclick="AbrirNovo">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            Novo
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <FluentDataGrid TGridItem="PerfilGrid" Items="@perfisFiltrados" Class="w-full">
+                <PropertyColumn Title="Id" Property="@(p => p.Id)" Sortable="true" />
+                <PropertyColumn Title="Nome" Property="@(p => p.Nome)" Sortable="true" />
+                <PropertyColumn Title="Página Padrão" Property="@(p => p.PaginaPadraoNome)" Sortable="true" />
+                <PropertyColumn Title="Ações Vinculadas" Property="@(p => p.AcoesResumo)" />
+                <TemplateColumn Title="Status" Width="min-content">
+                    <div class="flex items-center h-full gap-1 px-1 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full @(context.IdSysStatus == 1 ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500")">
+                            @(context.IdSysStatus == 1 ? "Ativo" : "Desativado")
+                        </span>
+                    </div>
+                </TemplateColumn>
+                <TemplateColumn Title="Ações" Width="min-content">
+                    <div class="flex items-center h-full gap-1 px-1 whitespace-nowrap">
+                        <button class="p-2 @(context.IdSysStatus == 1 ? "bg-orange-500 hover:bg-orange-600" : "bg-green-500 hover:bg-green-600") text-white rounded transition-colors" @onclick="() => ToggleStatus(context)" title="@(context.IdSysStatus == 1 ? "Desativar" : "Ativar")">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        </button>
+                        @if (temEditar)
+                        {
+                            <button class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors" @onclick="() => AbrirEditar(context)" title="Editar">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            </button>
+                        }
+                        @if (temRemover)
+                        {
+                            <button class="p-2 bg-red-500 hover:bg-red-600 text-white rounded transition-colors" @onclick="() => AbrirExcluir(context)" title="Excluir">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        }
+                    </div>
+                </TemplateColumn>
+            </FluentDataGrid>
+
+            <div class="p-4 border-t border-gray-200 flex items-center justify-between">
+                <div class="text-sm text-gray-500">
+                    Mostrando <span class="font-medium text-gray-700">@perfis.Count</span> resultado(s)
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private string filtro = "";
+    private List<PerfilGrid> perfis = new();
+    private List<AcaoPagina> todasAcoes = new();
+    private List<Pagina> todasPaginas = new();
+
+    private bool temAdicionar = false;
+    private bool temEditar = false;
+    private bool temRemover = false;
+
+    private PerfilGrid? editando;
+    private string editandoNome = "";
+    private string editandoIdPaginaPadrao = "";
+    private List<int> editandoIdAcoes = new();
+
+    private List<PaginaDropdown> paginasDropdown => ConstruirPaginasDropdown();
+
+    protected override async Task OnInitializedAsync()
+    {
+        CarregarAcoes();
+        await CarregarDados();
+    }
+
+    private void CarregarAcoes()
+    {
+        if (SessionService.Perfil?.AcoesPermitidas == null) return;
+
+        var acoes = SessionService.Perfil.AcoesPermitidas
+            .Where(r => r.Acao?.Pagina?.Nome == "Perfil" && r.Acao != null)
+            .Select(r => r.Acao!.AuxAcao?.Nome ?? "")
+            .ToList();
+
+        temAdicionar = acoes.Contains("Adicionar");
+        temEditar = acoes.Contains("Editar");
+        temRemover = acoes.Contains("Remover");
+    }
+
+    private async Task CarregarDados()
+    {
+        var perfisDb = await PerfilService.GetAllAsync();
+        perfis = perfisDb.Select(p => new PerfilGrid
+        {
+            Id = p.Id,
+            Nome = p.Nome,
+            PaginaPadraoNome = p.PaginaPadrao != null
+                ? MontarNomeHierarquico(p.PaginaPadrao)
+                : "",
+            AcoesResumo = string.Join(", ", p.AcoesPermitidas
+                .Select(r => r.Acao?.AuxAcao?.Nome)
+                .Where(n => !string.IsNullOrEmpty(n))),
+            IdSysStatus = p.IdSysStatus
+        }).ToList();
+
+        todasAcoes = await PerfilService.GetTodasAcoesAsync();
+        todasPaginas = await PaginaService.GetTodasPaginasAsync();
+    }
+
+    private string MontarNomeHierarquico(Pagina pagina)
+    {
+        if (pagina.PaginaPai != null)
+            return $"{pagina.PaginaPai.Titulo}->{pagina.Titulo}";
+        return pagina.Titulo;
+    }
+
+    private List<PaginaDropdown> ConstruirPaginasDropdown()
+    {
+        var resultado = new List<PaginaDropdown>();
+        foreach (var p in todasPaginas.Where(p => p.IdPaginaPai == null).OrderBy(p => p.Titulo))
+        {
+            AdicionarPaginaERecursivo(p, "", resultado);
+        }
+        return resultado;
+    }
+
+    private void AdicionarPaginaERecursivo(Pagina pagina, string prefixo, List<PaginaDropdown> resultado)
+    {
+        var rotulo = string.IsNullOrEmpty(prefixo) ? pagina.Titulo : $"{prefixo}->{pagina.Titulo}";
+        resultado.Add(new PaginaDropdown { Id = pagina.Id, Rotulo = rotulo });
+        foreach (var sub in todasPaginas.Where(p => p.IdPaginaPai == pagina.Id).OrderBy(p => p.Titulo))
+        {
+            AdicionarPaginaERecursivo(sub, rotulo, resultado);
+        }
+    }
+
+    private IQueryable<PerfilGrid> perfisFiltrados =>
+        perfis
+            .Where(p => string.IsNullOrWhiteSpace(filtro) || p.Nome.Contains(filtro, StringComparison.OrdinalIgnoreCase))
+            .AsQueryable();
+
+    private List<IGrouping<string, AcaoPagina>> acoesAgrupadas =>
+        todasAcoes
+            .Where(a => a.Pagina != null)
+            .GroupBy(a => a.Pagina!.Titulo)
+            .OrderBy(g => g.Key)
+            .ToList();
+
+    private bool IsAcaoSelecionada(int id) => editandoIdAcoes.Contains(id);
+    private void ToggleAcao(int id, bool selecionada)
+    {
+        if (selecionada) { if (!editandoIdAcoes.Contains(id)) editandoIdAcoes.Add(id); }
+        else { editandoIdAcoes.Remove(id); }
+    }
+
+    private void AbrirNovo()
+    {
+        editando = null;
+        editandoNome = "";
+        editandoIdPaginaPadrao = "";
+        editandoIdAcoes = new();
+
+        ModalService.Mostrar(
+            "Novo Perfil",
+            @<div class="space-y-4 text-gray-700">
+                <FluentTextField @bind-Value="editandoNome" Placeholder="Digite o nome do perfil">
+                    Nome
+                </FluentTextField>
+                <FluentSelect TOption="string" @bind-Value="editandoIdPaginaPadrao">
+                    Página Padrão
+                    <FluentOption Value="">Selecione...</FluentOption>
+                    @foreach (var p in paginasDropdown)
+                    {
+                        <FluentOption Value="@p.Id.ToString()">@p.Rotulo</FluentOption>
+                    }
+                </FluentSelect>
+                <div>
+                    <p class="text-sm font-medium mb-2">Permissões</p>
+                    @foreach (var grupo in acoesAgrupadas)
+                    {
+                        <div class="mb-3">
+                            <p class="text-xs font-semibold text-gray-500 uppercase mb-1">@grupo.Key</p>
+                            <div class="flex flex-wrap gap-3">
+                                @foreach (var acao in grupo)
+                                {
+                                    <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+                                        <input type="checkbox" class="w-4 h-4 rounded border-gray-300 text-blue-600"
+                                               checked="@IsAcaoSelecionada(acao.Id)"
+                                               @onchange="@(e => ToggleAcao(acao.Id, (bool)(e.Value ?? false)))" />
+                                        @(acao.AuxAcao?.Nome ?? "")
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>,
+            async () =>
+            {
+                if (string.IsNullOrWhiteSpace(editandoNome))
+                {
+                    ToastService.ShowWarning("Informe o nome do perfil");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(editandoIdPaginaPadrao))
+                {
+                    ToastService.ShowWarning("Selecione a página padrão");
+                    return;
+                }
+                var ok = await PerfilService.CreateAsync(editandoNome, int.Parse(editandoIdPaginaPadrao), editandoIdAcoes);
+                if (!ok)
+                {
+                    ToastService.ShowWarning("Perfil já existe");
+                    return;
+                }
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Perfil criado com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private void AbrirEditar(PerfilGrid perfil)
+    {
+        var p = perfis.FirstOrDefault(x => x.Id == perfil.Id);
+        if (p == null) return;
+
+        editando = p;
+        editandoNome = p.Nome;
+
+        var db = PerfilService.GetByIdAsync(p.Id).Result;
+        editandoIdPaginaPadrao = db?.IdPaginaPadrao?.ToString() ?? "";
+        editandoIdAcoes = db?.AcoesPermitidas.Select(r => r.IdAcao).ToList() ?? new();
+
+        ModalService.Mostrar(
+            "Editar Perfil",
+            @<div class="space-y-4 text-gray-700">
+                <FluentTextField @bind-Value="editandoNome" Placeholder="Digite o nome do perfil">
+                    Nome
+                </FluentTextField>
+                <FluentSelect TOption="string" @bind-Value="editandoIdPaginaPadrao">
+                    Página Padrão
+                    <FluentOption Value="">Selecione...</FluentOption>
+                    @foreach (var pag in paginasDropdown)
+                    {
+                        <FluentOption Value="@pag.Id.ToString()">@pag.Rotulo</FluentOption>
+                    }
+                </FluentSelect>
+                <div>
+                    <p class="text-sm font-medium mb-2">Permissões</p>
+                    @foreach (var grupo in acoesAgrupadas)
+                    {
+                        <div class="mb-3">
+                            <p class="text-xs font-semibold text-gray-500 uppercase mb-1">@grupo.Key</p>
+                            <div class="flex flex-wrap gap-3">
+                                @foreach (var acao in grupo)
+                                {
+                                    <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+                                        <input type="checkbox" class="w-4 h-4 rounded border-gray-300 text-blue-600"
+                                               checked="@IsAcaoSelecionada(acao.Id)"
+                                               @onchange="@(e => ToggleAcao(acao.Id, (bool)(e.Value ?? false)))" />
+                                        @(acao.AuxAcao?.Nome ?? "")
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>,
+            async () =>
+            {
+                if (string.IsNullOrWhiteSpace(editandoNome))
+                {
+                    ToastService.ShowWarning("Informe o nome do perfil");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(editandoIdPaginaPadrao))
+                {
+                    ToastService.ShowWarning("Selecione a página padrão");
+                    return;
+                }
+                await PerfilService.UpdateAsync(editando!.Id, editandoNome, int.Parse(editandoIdPaginaPadrao), editandoIdAcoes);
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Perfil atualizado com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private async Task ToggleStatus(PerfilGrid item)
+    {
+        await PerfilService.ToggleSysStatusAsync(item.Id);
+        await CarregarDados();
+        await InvokeAsync(StateHasChanged);
+        ToastService.ShowSuccess(item.IdSysStatus == 1 ? "Perfil desativado!" : "Perfil ativado!");
+    }
+
+    private void AbrirExcluir(PerfilGrid perfil)
+    {
+        ModalService.Mostrar(
+            "Confirmar Exclusão",
+            @<p class="text-gray-700">Tem certeza que deseja excluir o perfil <strong>@perfil.Nome</strong>?</p>,
+            async () =>
+            {
+                var ok = await PerfilService.DeleteAsync(perfil.Id);
+                if (!ok)
+                {
+                    ToastService.ShowWarning("Não é possível excluir: perfil possui usuários vinculados");
+                    return;
+                }
+                await CarregarDados();
+                await InvokeAsync(StateHasChanged);
+                ToastService.ShowSuccess("Perfil excluído com sucesso!");
+            },
+            async () => { }
+        );
+    }
+
+    private class PerfilGrid
+    {
+        public int Id { get; set; }
+        public string Nome { get; set; } = "";
+        public string PaginaPadraoNome { get; set; } = "";
+        public string AcoesResumo { get; set; } = "";
+        public int IdSysStatus { get; set; }
+    }
+
+    private class PaginaDropdown
+    {
+        public int Id { get; set; }
+        public string Rotulo { get; set; } = "";
+    }
+}

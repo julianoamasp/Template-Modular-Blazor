@@ -1,0 +1,176 @@
+@inject SysService Sys
+@inject IJSRuntime JS
+
+<div class="absolute bottom-0 left-0 right-0 h-12 bg-gray-900 border-t border-gray-700 flex items-center px-2 gap-1">
+    @foreach (var janela in Sys.Janelas)
+    {
+        <div class="flex items-center @(janela == Sys.JanelaAtiva ? "bg-blue-600" : "bg-gray-700") rounded hover:bg-gray-600">
+            <button class="flex items-center gap-2 px-3 py-1"
+                    @onclick="() => SelecionarJanela(janela)" type="button">
+                @if (janela.Minimizada)
+                {
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                }
+                <span class="text-sm text-white truncate max-w-32">@janela.Titulo</span>
+            </button>
+            <button class="px-2 py-1 hover:bg-red-600 text-gray-300 hover:text-white rounded-r"
+                    @onclick="() => Sys.FecharJanela(janela.Id)" title="Fechar" type="button">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    }
+
+    <div class="flex-1"></div>
+
+    <div class="relative">
+        <button class="p-2 hover:bg-gray-700 rounded text-white" @onclick="ToggleMenu" type="button" title="Organizar Janelas">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+            </svg>
+        </button>
+
+        @if (menuAberto)
+        {
+            <div class="absolute bottom-full right-0 mb-2 bg-gray-800 rounded-lg shadow-lg py-2 min-w-48 z-50">
+                <button class="w-full px-4 py-2 text-left text-white hover:bg-gray-700 text-sm" @onclick="() => OrganizarHorizontal()" type="button">
+                    Horizontal
+                </button>
+                <button class="w-full px-4 py-2 text-left text-white hover:bg-gray-700 text-sm" @onclick="() => OrganizarMural()" type="button">
+                    Mural
+                </button>
+                <div class="border-t border-gray-700 my-1"></div>
+                <button class="w-full px-4 py-2 text-left text-white hover:bg-gray-700 text-sm" @onclick="() => OrganizarCascade()" type="button">
+                    Cascata
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool menuAberto = false;
+
+    private record DesktopSize(double Width, double Height);
+
+    private void ToggleMenu()
+    {
+        menuAberto = !menuAberto;
+    }
+
+    private void SelecionarJanela(JanelaInfo janela)
+    {
+        if (janela.Minimizada)
+        {
+            Sys.RestaurarJanela(janela.Id);
+        }
+        else if (janela == Sys.JanelaAtiva)
+        {
+            Sys.MinimizarJanela(janela.Id);
+        }
+        else
+        {
+            Sys.TrazerParaFrente(janela.Id);
+        }
+    }
+
+    private async Task OrganizarHorizontal()
+    {
+        menuAberto = false;
+
+        var janelasAtivas = Sys.Janelas.Where(j => !j.Minimizada).ToList();
+        if (janelasAtivas.Count == 0) return;
+
+        var size = await JS.InvokeAsync<DesktopSize>("getDesktopSize");
+        var alturaUtil = size.Height - (Sys.MostrarBarraJanelas ? 48 : 0);
+        double larguraJanela = Math.Floor(size.Width / janelasAtivas.Count);
+        double alturaJanela = Math.Floor(alturaUtil);
+
+        for (int i = 0; i < janelasAtivas.Count; i++)
+        {
+            var janela = janelasAtivas[i];
+            janela.Maximizada = false;
+            Sys.RestaurarJanela(janela.Id);
+            Sys.MoverJanela(janela.Id, i * larguraJanela, 0);
+            Sys.RedimensionarJanela(janela.Id, larguraJanela, alturaJanela);
+        }
+
+        if (janelasAtivas.Count > 0)
+            Sys.TrazerParaFrente(janelasAtivas.Last().Id);
+    }
+
+    private async Task OrganizarMural()
+    {
+        menuAberto = false;
+
+        var janelasAtivas = Sys.Janelas.Where(j => !j.Minimizada).ToList();
+        if (janelasAtivas.Count == 0) return;
+
+        var size = await JS.InvokeAsync<DesktopSize>("getDesktopSize");
+        var alturaUtil = size.Height - (Sys.MostrarBarraJanelas ? 48 : 0);
+        int colunas = (int)Math.Ceiling(Math.Sqrt(janelasAtivas.Count));
+        int linhas = (int)Math.Ceiling((double)janelasAtivas.Count / colunas);
+
+        double larguraJanela = Math.Floor(size.Width / colunas);
+        double alturaJanela = Math.Floor(alturaUtil / linhas);
+
+        for (int i = 0; i < janelasAtivas.Count; i++)
+        {
+            int linha = i / colunas;
+            int coluna = i % colunas;
+
+            var janela = janelasAtivas[i];
+            janela.Maximizada = false;
+            Sys.RestaurarJanela(janela.Id);
+            Sys.MoverJanela(janela.Id, coluna * larguraJanela, linha * alturaJanela);
+            Sys.RedimensionarJanela(janela.Id, larguraJanela, alturaJanela);
+        }
+
+        if (janelasAtivas.Count > 0)
+            Sys.TrazerParaFrente(janelasAtivas.Last().Id);
+    }
+
+    private async Task OrganizarCascade()
+    {
+        menuAberto = false;
+        
+        var janelasAtivas = Sys.Janelas.Where(j => !j.Minimizada).ToList();
+        if (janelasAtivas.Count == 0) return;
+
+        var size = await JS.InvokeAsync<DesktopSize>("getDesktopSize");
+        var alturaUtil = size.Height - (Sys.MostrarBarraJanelas ? 48 : 0);
+        double offsetX = 0;
+        double offsetY = 0;
+        double largura = Math.Floor(size.Width * 0.6);
+        double altura = Math.Floor(alturaUtil * 0.6);
+
+        foreach (var janela in janelasAtivas)
+        {
+            janela.Maximizada = false;
+            Sys.RestaurarJanela(janela.Id);
+            Sys.MoverJanela(janela.Id, offsetX, offsetY);
+            Sys.RedimensionarJanela(janela.Id, largura, altura);
+            
+            offsetX += 30;
+            offsetY += 30;
+        }
+        
+        Sys.TrazerParaFrente(janelasAtivas.Last().Id);
+    }
+
+    protected override void OnInitialized()
+    {
+        Sys.OnJanelasChanged += OnSysChanged;
+    }
+
+    private void OnSysChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Sys.OnJanelasChanged -= OnSysChanged;
+    }
+}

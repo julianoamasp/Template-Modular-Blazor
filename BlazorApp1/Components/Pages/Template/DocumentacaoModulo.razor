@@ -1,0 +1,425 @@
+@page "/template/documentacao-modulo"
+@rendermode InteractiveServer
+
+<div class="p-8 max-w-5xl mx-auto">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">Criando um Módulo</h1>
+        <p class="text-gray-500 mt-1">Guia completo para criar, implementar e publicar módulos no sistema</p>
+    </div>
+
+    <div class="space-y-8">
+
+        <!-- 1. Visão Geral -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Visão Geral</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Arquitetura</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Módulos são projetos <strong>RCL (Razor Class Library)</strong> independentes que estendem a aplicação principal. Eles são descobertos automaticamente ao iniciar a aplicação, carregados em runtime e integrados ao menu lateral e ao sistema de janelas.</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg font-mono text-sm">
+                    <p class="text-gray-600">BlazorApp1/</p>
+                    <p class="text-gray-600 ml-4">Modulos/</p>
+                    <p class="text-blue-600 ml-8 font-semibold">SeuModulo/</p>
+                    <p class="text-gray-600 ml-12">SeuModulo.dll</p>
+                    <p class="text-gray-600 ml-12">module.json</p>
+                    <p class="text-gray-600 ml-12">SeuModulo.db <span class="text-gray-400">(opcional)</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Requisitos do Projeto -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 1</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Estrutura do Projeto</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Crie um projeto <strong>RCL (Razor Class Library)</strong>:</p>
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <pre class="text-sm font-mono">dotnet new razorclasslib -o BlazorApp1.Modulos.SeuModulo</pre>
+                </div>
+
+                <h3 class="font-semibold text-gray-900 mt-4">.csproj</h3>
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">&lt;Project Sdk="Microsoft.NET.Sdk.Razor"&gt;
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+  &lt;/PropertyGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;ProjectReference Include="..\BlazorApp1.Modulos.Contracts\BlazorApp1.Modulos.Contracts.csproj" /&gt;
+  &lt;/ItemGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;SupportedPlatform Include="browser" /&gt;
+    &lt;PackageReference Include="Microsoft.AspnetCore.Components.Web" Version="10.0.8" /&gt;
+  &lt;/ItemGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;Content Include="module.json" CopyToOutputDirectory="Always" /&gt;
+  &lt;/ItemGroup&gt;
+
+  &lt;Target Name="CopyToModulos" AfterTargets="Build"&gt;
+    &lt;ItemGroup&gt;
+      &lt;ModuleFiles Include="$(OutputPath)*.dll" /&gt;
+      &lt;ModuleFiles Include="$(OutputPath)module.json" /&gt;
+    &lt;/ItemGroup&gt;
+    &lt;Copy SourceFiles="@@(ModuleFiles)"
+          DestinationFolder="$(SolutionDir)BlazorApp1\Modulos\SeuModulo\" /&gt;
+  &lt;/Target&gt;
+&lt;/Project&gt;</pre>
+                </div>
+
+                <div class="mt-3 p-3 bg-yellow-50 rounded-lg text-sm">
+                    <strong>Importante:</strong> O módulo <strong>não</strong> referencia o projeto host diretamente.
+                    Ele apenas referencia o <code class="text-blue-700">BlazorApp1.Modulos.Contracts</code> e usa
+                    os serviços do host via injeção de dependência padrão do Blazor.
+                </div>
+
+                <div class="mt-3 p-3 bg-blue-50 rounded-lg text-sm">
+                    <strong>Build automático:</strong> O target <code class="text-blue-700">CopyToModulos</code>
+                    copia as DLLs e o <code class="text-blue-700">module.json</code> para a pasta
+                    <code class="text-blue-700">BlazorApp1/Modulos/SeuModulo/</code> sempre que você compila o projeto.
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Interface IModulo -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 2</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Implementar IModulo</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Crie uma classe que implementa <code class="text-blue-700">BlazorApp1.Modulos.Contracts.IModulo</code>:</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">using BlazorApp1.Modulos.Contracts;
+
+namespace BlazorApp1.Modulos.SeuModulo;
+
+public class SeuModuloModule : IModulo
+{
+    public string Id => "BlazorApp1.Modulos.SeuModulo";
+    public string Nome => "Seu Módulo";
+    public string Versao => "1.0.0";
+
+    public Task InicializarAsync(IServiceProvider provedorHost)
+    {
+        // Opcional: inicializar recursos, configurar banco próprio
+        return Task.CompletedTask;
+    }
+
+    public Task&lt;List&lt;MenuItemModulo&gt;&gt; ObterMenusAsync()
+    {
+        return Task.FromResult(new List&lt;MenuItemModulo&gt;
+        {
+            new()
+            {
+                Id = "sm-dashboard",
+                Titulo = "Dashboard",
+                Icone = "M3 12l2-2m0...",
+                Componente = "BlazorApp1.Modulos.SeuModulo.Pages.Dashboard"
+            }
+        });
+    }
+
+    public Type? ResolverComponente(string nomeTipo)
+    {
+        return GetType().Assembly.GetType(nomeTipo);
+    }
+}</pre>
+                </div>
+
+                <h3 class="font-semibold text-gray-900 mt-4">Métodos da Interface</h3>
+                <table class="w-full text-sm border-collapse mt-2">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="text-left p-2 border">Método/Propriedade</th>
+                            <th class="text-left p-2 border">Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="p-2 border font-mono">Id</td><td class="p-2 border">Identificador único do módulo (mesmo do module.json)</td></tr>
+                        <tr><td class="p-2 border font-mono">Nome</td><td class="p-2 border">Nome exibido no menu de administração</td></tr>
+                        <tr><td class="p-2 border font-mono">Versao</td><td class="p-2 border">Versão semântica (ex: "1.0.0")</td></tr>
+                        <tr><td class="p-2 border font-mono">InicializarAsync</td><td class="p-2 border">Chamado ao carregar o módulo; recebe o provedor de serviços do host para configurar banco próprio ou registrar callbacks</td></tr>
+                        <tr><td class="p-2 border font-mono">ObterMenusAsync</td><td class="p-2 border">Retorna a lista de itens de menu do módulo (pode ser dinâmica, baseada em permissões do usuário)</td></tr>
+                        <tr><td class="p-2 border font-mono">ResolverComponente</td><td class="p-2 border">Localiza um tipo de componente pelo nome completo dentro do assembly do módulo</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. module.json -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 3</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Arquivo module.json</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>O <code class="text-blue-700">module.json</code> é lido pelo host <strong>antes</strong> de carregar a DLL. Ele define a identidade do módulo, os menus iniciais e configurações. Deve ficar na pasta do módulo ao lado da DLL.</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">{
+  "id": "BlazorApp1.Modulos.SeuModulo",
+  "nome": "Seu Módulo",
+  "versao": "1.0.0",
+  "assembly": "BlazorApp1.Modulos.SeuModulo.dll",
+  "menus": [
+    {
+      "id": "sm-dashboard",
+      "titulo": "Dashboard",
+      "icone": "M3 12l2-2m0...",
+      "componente": "BlazorApp1.Modulos.SeuModulo.Pages.Dashboard"
+    }
+  ],
+  "configuracoes": {
+    "dbFileName": "SeuModulo.db"
+  }
+}</pre>
+                </div>
+
+                <h3 class="font-semibold text-gray-900 mt-4">Campos do module.json</h3>
+                <table class="w-full text-sm border-collapse mt-2">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="text-left p-2 border">Campo</th>
+                            <th class="text-left p-2 border">Obrigatório</th>
+                            <th class="text-left p-2 border">Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="p-2 border font-mono">id</td><td class="p-2 border">Sim</td><td class="p-2 border">Identificador único (deve corresponder a <code class="text-blue-600">IModulo.Id</code>)</td></tr>
+                        <tr><td class="p-2 border font-mono">nome</td><td class="p-2 border">Sim</td><td class="p-2 border">Nome exibido na tela de administração</td></tr>
+                        <tr><td class="p-2 border font-mono">versao</td><td class="p-2 border">Sim</td><td class="p-2 border">Versão para controle de atualizações</td></tr>
+                        <tr><td class="p-2 border font-mono">assembly</td><td class="p-2 border">Sim</td><td class="p-2 border">Nome do arquivo DLL (ex: "MeuModulo.dll")</td></tr>
+                        <tr><td class="p-2 border font-mono">menus</td><td class="p-2 border">Sim</td><td class="p-2 border">Lista de itens de menu (veja seção de hierarquia abaixo)</td></tr>
+                        <tr><td class="p-2 border font-mono">configuracoes</td><td class="p-2 border">Não</td><td class="p-2 border">Objeto com configurações livres (ex: nome do arquivo de banco de dados)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 5. Hierarquia de Menus -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 4</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Hierarquia de Menus</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Menus podem ser organizados em árvore usando o campo <code class="text-blue-700">idPai</code> em uma lista plana:</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">"menus": [
+  {
+    "id": "crm",
+    "titulo": "CRM",
+    "icone": "M9 12l2 2 4-4..."
+    <span class="text-blue-600">// sem "componente" = grupo (não clicável)</span>
+  },
+  {
+    "id": "crm-clientes",
+    "idPai": "crm",
+    "titulo": "Clientes",
+    "componente": "BlazorApp1.Modulos.Crm.Pages.Clientes"
+  },
+  {
+    "id": "crm-relatorios",
+    "idPai": "crm-relatorios",
+    "titulo": "Relatórios",
+    <span class="text-blue-600">// grupo aninhado</span>
+  },
+  {
+    "id": "crm-rel-vendas",
+    "idPai": "crm-relatorios",
+    "titulo": "Vendas",
+    "componente": "BlazorApp1.Modulos.Crm.Pages.Relatorios.Vendas"
+  }
+]</pre>
+                </div>
+
+                <h3 class="font-semibold text-gray-900 mt-4">Regras</h3>
+                <ul class="list-disc pl-6 space-y-1 mt-2">
+                    <li>Itens <strong>sem</strong> <code class="text-blue-700">componente</code> e <strong>com</strong> <code class="text-blue-700">idPai</code> referenciando outro item agem como <strong>grupo</strong> (expansível no menu)</li>
+                    <li>Itens <strong>com</strong> <code class="text-blue-700">componente</code> são folhas clicáveis que abrem uma janela</li>
+                    <li>A hierarquia pode ter profundidade arbitrária (grupos dentro de grupos)</li>
+                    <li>O <code class="text-blue-700">icone</code> é um SVG path do Heroicons (formato <code class="text-blue-700">d</code>)</li>
+                    <li>Se <code class="text-blue-700">icone</code> não for informado, um ícone padrão (hamburger) é usado</li>
+                </ul>
+
+                <div class="mt-3 p-3 bg-blue-50 rounded-lg text-sm">
+                    <strong>Alternativa aninhada:</strong> Você também pode usar <code class="text-blue-700">children</code> aninhados no JSON para definir hierarquia. Ambos os formatos são suportados.
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Páginas -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Passo 5</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Criando Páginas (.razor)</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>As páginas são componentes Blazor normais, criados na pasta <code class="text-blue-700">Pages/</code> do módulo. Use o namespace do módulo e não use <code class="text-blue-700">@@page</code> (as rotas são gerenciadas pelo sistema de janelas, não pelo roteador do Blazor).</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">@@namespace BlazorApp1.Modulos.SeuModulo.Pages
+
+&lt;div class="p-6"&gt;
+    &lt;h1 class="text-2xl font-bold"&gt;Dashboard&lt;/h1&gt;
+    &lt;p&gt;Conteúdo da página...&lt;/p&gt;
+&lt;/div&gt;</pre>
+                </div>
+
+                <h3 class="font-semibold text-gray-900 mt-4">Usando Serviços do Host</h3>
+                <p>O módulo pode injetar qualquer serviço registrado no host via <code class="text-blue-700">@@inject</code>:</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">@@inject SessionService SessionService
+@@inject ModalService ModalService
+@@inject SysService Sys
+
+&lt;div class="p-6"&gt;
+    &lt;p&gt;Olá, @@SessionService.UsuarioLogado?.Login&lt;/p&gt;
+    &lt;button @@onclick="() => ModalService.Mostrar(...)"&gt;
+        Abrir Modal
+    &lt;/button&gt;
+    &lt;button @@onclick="() => Sys.AbrirJanela(...)"&gt;
+        Abrir Janela
+    &lt;/button&gt;
+&lt;/div&gt;</pre>
+                </div>
+
+                <div class="mt-3 p-3 bg-green-50 rounded-lg text-sm">
+                    <strong>Dica:</strong> Todos os serviços scoped (por circuito) estão disponíveis:
+                    <code class="text-blue-700">SessionService</code>, <code class="text-blue-700">ModalService</code>,
+                    <code class="text-blue-700">SysService</code>, <code class="text-blue-700">PaginaService</code>,
+                    <code class="text-blue-700">NotificacaoService</code>, <code class="text-blue-700">MensagemService</code>,
+                    <code class="text-blue-700">ChatStateService</code> (singleton), e qualquer outro registrado no DI do host.
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Banco Isolado -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Opcional</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Banco de Dados Próprio</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>Cada módulo pode ter seu próprio banco SQLite isolado. Configure o DbContext no método <code class="text-blue-700">InicializarAsync</code>:</p>
+
+                <div class="p-4 bg-gray-50 rounded-lg overflow-x-auto">
+                    <pre class="text-sm font-mono">private MeuDbContext? _db;
+
+public async Task InicializarAsync(IServiceProvider provedorHost)
+{
+    var modulosPath = Path.Combine(
+        Directory.GetCurrentDirectory(), "Modulos", "SeuModulo");
+
+    var options = new DbContextOptionsBuilder&lt;MeuDbContext&gt;()
+        .UseSqlite($"Data Source={modulosPath}\\SeuModulo.db")
+        .Options;
+
+    _db = new MeuDbContext(options);
+    await _db.Database.EnsureCreatedAsync();
+}</pre>
+                </div>
+
+                <div class="mt-3 p-3 bg-yellow-50 rounded-lg text-sm">
+                    <strong>Atenção:</strong> O DbContext do módulo não é registrado no DI do host.
+                    Gerencie manualmente o ciclo de vida (crie e dispose conforme necessário).
+                    Evite manter instâncias por muito tempo em cenários de múltiplos circuits.
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. Build e Deploy -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Final</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Build, Deploy e Ativação</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+
+                <h3 class="font-semibold text-gray-900">Passo a Passo</h3>
+                <ol class="list-decimal pl-6 space-y-3 mt-2">
+                    <li>
+                        <strong>Crie o projeto RCL</strong> com <code class="text-blue-700">dotnet new razorclasslib</code>
+                        e configure o <code class="text-blue-700">.csproj</code> conforme seção 2.
+                    </li>
+                    <li>
+                        <strong>Referencie os contratos</strong> adicionando
+                        <code class="text-blue-700">ProjectReference</code> para
+                        <code class="text-blue-700">BlazorApp1.Modulos.Contracts</code>.
+                    </li>
+                    <li>
+                        <strong>Crie as páginas</strong> (.razor) na pasta <code class="text-blue-700">Pages/</code>.
+                    </li>
+                    <li>
+                        <strong>Implemente IModulo</strong> com a lógica de menus e resolução de componentes.
+                    </li>
+                    <li>
+                        <strong>Crie o module.json</strong> com a estrutura de menus.
+                    </li>
+                    <li>
+                        <strong>Compile</strong> o projeto. O target <code class="text-blue-700">CopyToModulos</code>
+                        copiará automaticamente os arquivos para <code class="text-blue-700">BlazorApp1/Modulos/SeuModulo/</code>.
+                    </li>
+                    <li>
+                        <strong>Reinicie a aplicação</strong> host. O <code class="text-blue-700">ModuloLoader</code>
+                        detectará o módulo, carregará a DLL e registrará no banco.
+                    </li>
+                    <li>
+                        <strong>Ative o módulo</strong> em <strong>Sistema → Módulos</strong> se ele não aparecer
+                        automaticamente (módulos são registrados como ativos por padrão).
+                    </li>
+                </ol>
+
+                <h3 class="font-semibold text-gray-900 mt-6">Estrutura Final</h3>
+                <div class="p-4 bg-gray-50 rounded-lg font-mono text-sm">
+                    <p class="text-blue-600">BlazorApp1.Modulos.SeuModulo/</p>
+                    <p class="ml-4 text-gray-600">BlazorApp1.Modulos.SeuModulo.csproj</p>
+                    <p class="ml-4 text-gray-600">SeuModuloModule.cs</p>
+                    <p class="ml-4 text-gray-600">module.json</p>
+                    <p class="ml-4 text-gray-600">_Imports.razor</p>
+                    <p class="ml-4 text-gray-600">Pages/</p>
+                    <p class="ml-8 text-gray-600">Dashboard.razor</p>
+                    <p class="ml-8 text-gray-600">Clientes.razor</p>
+                    <p class="ml-4 text-gray-600">Data/ <span class="text-gray-400">(opcional)</span></p>
+                    <p class="ml-8 text-gray-600">MeuDbContext.cs</p>
+                    <br/>
+                    <p class="text-blue-600">BlazorApp1/Modulos/SeuModulo/ <span class="text-gray-400">(runtime)</span></p>
+                    <p class="ml-4 text-gray-600">BlazorApp1.Modulos.SeuModulo.dll</p>
+                    <p class="ml-4 text-gray-600">BlazorApp1.Modulos.Contracts.dll</p>
+                    <p class="ml-4 text-gray-600">module.json</p>
+                    <p class="ml-4 text-gray-600">SeuModulo.db <span class="text-gray-400">(opcional)</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. Exemplo Hello World -->
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Referência</span>
+                <h2 class="text-xl font-semibold text-gray-900 mt-1">Módulo Hello World</h2>
+            </div>
+            <div class="px-6 py-5 space-y-3 text-gray-700">
+                <p>O módulo <strong>Hello World</strong> (<code class="text-blue-700">BlazorApp1.Modulos.HelloWorld</code>) é um exemplo funcional com:</p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Menu hierárquico: 1 grupo raiz + 2 páginas filhas + 1 sub-grupo com 1 página</li>
+                    <li>3 páginas de exemplo (Exemplo1, Exemplo2, Exemplo3) demonstrando layouts diferentes</li>
+                    <li><code class="text-blue-700">module.json</code> com menus usando <code class="text-blue-700">idPai</code></li>
+                    <li><code class="text-blue-700">IModulo.ObterMenusAsync()</code> retornando menus dinâmicos via código</li>
+                </ul>
+                <p class="mt-2">Use como template: copie a pasta e renomeie os namespaces.</p>
+            </div>
+        </section>
+
+    </div>
+</div>

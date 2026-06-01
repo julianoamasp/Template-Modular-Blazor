@@ -1,0 +1,54 @@
+@rendermode InteractiveServer
+
+<div class="select-none">
+    @if (TemSubmenu)
+    {
+        <button type="button" class="w-full flex items-center @(Expanded ? "justify-start" : "justify-center") px-2 py-2 hover:bg-gray-700 transition-colors" @onclick="Toggle" title="@Label">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="@Icon" />
+            </svg>
+            @if (Expanded)
+            {
+                <span class="ml-3 flex-1 text-left text-sm">@Label</span>
+                <svg class="w-3.5 h-3.5 transition-transform @(subItensExpandidos ? "rotate-180" : "")" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            }
+        </button>
+
+        @if (subItensExpandidos)
+        {
+            <div class="bg-gray-900/50 @(Expanded ? "pl-3" : "")">
+                @ChildContent
+            </div>
+        }
+    }
+    else if (!string.IsNullOrEmpty(Icon) || Expanded)
+    {
+        <button type="button" class="w-full flex items-center @(Expanded ? "justify-start" : "justify-center") px-2 py-2 hover:bg-gray-700 transition-colors" @onclick="OnClick" title="@Label">
+            @if (!string.IsNullOrEmpty(Icon))
+            {
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="@Icon" />
+                </svg>
+            }
+            @if (Expanded)
+            {
+                <span class="ml-3 text-sm">@Label</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public bool Expanded { get; set; } = true;
+    [Parameter] public Action? OnClick { get; set; }
+    [Parameter] public bool TemSubmenu { get; set; } = false;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool subItensExpandidos = false;
+
+    private void Toggle() => subItensExpandidos = !subItensExpandidos;
+}

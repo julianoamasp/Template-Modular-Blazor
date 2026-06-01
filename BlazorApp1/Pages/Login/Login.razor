@@ -1,0 +1,113 @@
+@page "/login"
+@rendermode InteractiveServer
+@inject AuthService AuthService
+@inject SessionService SessionService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject InformacaoSistemaService InformacaoSistemaService
+
+<div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+    <div class="w-full max-w-sm bg-white rounded-xl shadow-lg p-6">
+        <div class="text-center mb-6">
+            @if (!string.IsNullOrEmpty(logoPath))
+            {
+                <img src="@logoPath" alt="Logo" class="mx-auto h-16 w-auto mb-3" />
+            }
+            <h1 class="text-2xl font-bold text-gray-800">@titulo</h1>
+            <p class="text-gray-500 text-sm mt-1">Faça login para continuar</p>
+        </div>
+
+        <div class="flex flex-col gap-4">
+            <FluentTextField @bind-Value="login" Placeholder="Digite seu login">
+                Login
+            </FluentTextField>
+
+            <FluentTextField @bind-Value="senha" Type="password" Placeholder="Digite sua senha">
+                Senha
+            </FluentTextField>
+
+            @if (!string.IsNullOrEmpty(mensagem))
+            {
+                <FluentMessageBar Intent="@(boolSucesso ? Microsoft.FluentUI.AspNetCore.Components.MessageIntent.Success : Microsoft.FluentUI.AspNetCore.Components.MessageIntent.Error)">
+                    @mensagem
+                </FluentMessageBar>
+            }
+
+            <div class="flex gap-3 pt-1">
+                <FluentButton Appearance="@Microsoft.FluentUI.AspNetCore.Components.Appearance.Accent" @onclick="EfetuarLogin" class="flex-1">Entrar</FluentButton>
+                <FluentButton Appearance="@Microsoft.FluentUI.AspNetCore.Components.Appearance.Outline" @onclick="CriarConta">Criar</FluentButton>
+            </div>
+        </div>
+
+        <div class="mt-5 text-center text-xs text-gray-400">
+            <p>Usuário padrão: admin / admin</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string login = string.Empty;
+    private string senha = string.Empty;
+    private string mensagem = string.Empty;
+    private bool boolSucesso = false;
+    private string titulo = "Sistema";
+    private string logoPath = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var info = await InformacaoSistemaService.GetOrCreateAsync();
+        titulo = info.Titulo;
+        logoPath = info.LogoPath ?? "";
+    }
+
+    private async Task EfetuarLogin()
+    {
+        try
+        {
+            mensagem = "Aguarde...";
+            boolSucesso = true;
+            var userAgent = await JS.InvokeAsync<string>("getUserAgent");
+            var usuario = await AuthService.ValidarLoginAsync(login, senha, userAgent);
+            if (usuario != null)
+            {
+                SessionService.Login(usuario, usuario.Perfil);
+                await JS.InvokeVoidAsync("setUserSession", usuario.Id, usuario.Login);
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                mensagem = "Login ou senha inválidos";
+                boolSucesso = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            mensagem = "Erro: " + ex.Message;
+            boolSucesso = false;
+        }
+    }
+
+    private async Task CriarConta()
+    {
+        try
+        {
+            var usuario = await AuthService.CriarUsuarioAsync(login, senha);
+            if (usuario != null)
+            {
+                SessionService.Login(usuario, usuario.Perfil);
+                await JS.InvokeVoidAsync("setUserSession", usuario.Id, usuario.Login);
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                mensagem = "Login já existente";
+                boolSucesso = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            mensagem = "Erro: " + ex.Message;
+            boolSucesso = false;
+        }
+    }
+}
